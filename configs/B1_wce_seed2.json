@@ -1,0 +1,22 @@
+{
+  "model_id": "B1_wce",
+  "description": "baseline CNN, inverse-frequency weighted CE",
+  "model_name": "baseline_cnn",
+  "seed": 2,
+  "epochs": 20,
+  "lr": 0.001,
+  "batch_size": 64,
+  "loss": "weighted_ce",
+  "focal_gamma": 2.0,
+  "augment": false,
+  "weighted_sampler": false,
+  "norm": "dataset",
+  "num_workers": 4,
+  "amp": true,
+  "data_root": "/kaggle/input/datasets/zohaamahmood/medimeta-derm/derm",
+  "notes": "",
+  "n_parameters": 94151,
+  "device": "cuda",
+  "best_epoch": 16,
+  "train_minutes": 3.8
+}

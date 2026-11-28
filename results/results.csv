@@ -1,1 +1,10 @@
 model_id,description,seed,val_acc,val_bal_acc,val_macro_f1,val_ece,val_nll,val_brier,recall_mel,recall_bcc,recall_akiec,notes
+B0,"baseline CNN, plain CE, no augmentation",0,0.7927,0.4485,0.503,0.0932,0.6324,0.313,0.5714,0.6,0.25,best epoch 19/20.
+B0,"baseline CNN, plain CE, no augmentation",1,0.8031,0.4835,0.5201,0.1426,0.6919,0.3337,0.5714,0.6,0.375,best epoch 17/20.
+B0,"baseline CNN, plain CE, no augmentation",2,0.8342,0.5222,0.5481,0.1489,0.6428,0.3073,0.7619,0.9333,0.25,best epoch 20/20.
+B1_wce,"baseline CNN, inverse-frequency weighted CE",0,0.6114,0.6372,0.4466,0.0838,1.0657,0.4956,0.4762,0.8,0.375,best epoch 14/20.
+B1_wce,"baseline CNN, inverse-frequency weighted CE",1,0.6062,0.584,0.4179,0.069,0.9976,0.4761,0.5714,0.4,0.625,best epoch 16/20.
+B1_wce,"baseline CNN, inverse-frequency weighted CE",2,0.601,0.7055,0.4675,0.0929,1.1511,0.5381,0.5714,0.6,0.5,best epoch 16/20.
+B1_focal,"baseline CNN, focal loss (gamma=2)",0,0.8187,0.498,0.5342,0.2049,0.7163,0.3427,0.619,0.7333,0.25,best epoch 20/20.
+B1_focal,"baseline CNN, focal loss (gamma=2)",1,0.8135,0.4946,0.5234,0.2369,0.7826,0.3716,0.5238,0.9333,0.25,best epoch 19/20.
+B1_focal,"baseline CNN, focal loss (gamma=2)",2,0.8083,0.4774,0.5216,0.1886,0.6726,0.3216,0.619,0.8,0.25,best epoch 19/20.
