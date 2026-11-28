@@ -134,10 +134,22 @@ def compute_norm_stats(train_images, out_path="configs/norm_stats.json"):
     Used to normalise the baseline CNN, since it is trained from scratch and
     ImageNet statistics have nothing to do with it.
     """
-    x = train_images.astype(np.float32) / 255.0
-    mean = x.mean(axis=(0, 1, 2)).tolist()
-    std = x.std(axis=(0, 1, 2)).tolist()
-    stats = {"mean": mean, "std": std}
+    # Bug I hit the first time: converting everything to float32 and calling
+    # .mean() gave 0.033 for all 3 channels. Summing ~1.5 billion float32
+    # values loses precision (the running sum gets so big that adding a small
+    # value changes nothing). So I sum in float64 and in chunks of 500 images,
+    # which also avoids making a 6 GB float copy of the data.
+    total = np.zeros(3, dtype=np.float64)
+    total_sq = np.zeros(3, dtype=np.float64)
+    n_pixels = 0
+    for start in range(0, len(train_images), 500):
+        chunk = train_images[start:start + 500].astype(np.float64) / 255.0
+        total += chunk.sum(axis=(0, 1, 2))
+        total_sq += (chunk ** 2).sum(axis=(0, 1, 2))
+        n_pixels += chunk.shape[0] * chunk.shape[1] * chunk.shape[2]
+    mean = total / n_pixels
+    std = np.sqrt(total_sq / n_pixels - mean ** 2)
+    stats = {"mean": mean.tolist(), "std": std.tolist()}
     save_json(stats, out_path)
     return stats
 
@@ -323,23 +335,45 @@ def _dhash(img, size=8):
     return np.packbits(bits).view(">u8")[0]
 
 
-def _hamming_min(query_hashes, ref_hashes):
-    """For each query hash, the smallest number of differing bits to any ref hash."""
-    ref = ref_hashes.astype(np.uint64)
-    out = np.empty(len(query_hashes), dtype=np.int64)
-    for k, q in enumerate(query_hashes.astype(np.uint64)):
-        x = np.bitwise_xor(ref, q)
-        out[k] = np.unpackbits(x.view(np.uint8)).reshape(len(ref), 64).sum(1).min()
-    return out
+def _hamming_all(q, ref_hashes):
+    """Bit distance between one hash and every reference hash."""
+    x = np.bitwise_xor(ref_hashes.astype(np.uint64), np.uint64(q))
+    return np.unpackbits(x.view(np.uint8)).reshape(len(ref_hashes), 64).sum(1)
 
 
-def leakage_check(root=DERM_PATH, near_dup_bits=4, out_path="results/leakage_check.json"):
+def _small(img, size=112):
+    """Half-size colour copy as int16, used for the pixel comparison."""
+    return np.asarray(Image.fromarray(img).resize((size, size), Image.BILINEAR), dtype=np.int16)
+
+
+def _pixel_diff(small_a, small_b):
+    """Mean absolute pixel difference (0-255 scale) of two 112x112 colour images.
+
+    A real copy (re-saved or slightly changed) differs by only a few levels.
+    Two different lesions differ much more, because hair, texture and pigment
+    patterns never line up, even if both are 'a dark spot on pink skin'.
+    """
+    return float(np.abs(small_a - small_b).mean())
+
+
+def leakage_check(root=DERM_PATH, hash_bits=10, max_candidates=50, copy_diff=3.0,
+                  out_path="results/leakage_check.json",
+                  pairs_path="results/leakage_pairs.csv"):
     """Check whether the same image appears in more than one split.
 
-    MedIMeta has no lesion IDs, so I do three checks instead:
+    MedIMeta has no lesion IDs, so I do these checks instead:
       1. original ISIC file names shared between splits
       2. exact pixel copies shared between splits (MD5 of the pixels)
-      3. near-copies: perceptual hash within `near_dup_bits` bits
+      3. near-copies, in two stages:
+         a) shortlist: training images whose perceptual hash is within
+            `hash_bits` bits (at most `max_candidates` closest ones)
+         b) confirm: the mean pixel difference to the closest shortlisted
+            image is at most `copy_diff` (out of 255)
+
+    Why two stages: the 64-bit hash alone over-flags, because lots of
+    dermoscopy photos look alike at 9x8 pixels (dark blob on pink skin).
+    The hash only makes the search fast; the pixel difference decides.
+    plot_leakage_pairs() then lets us look at the closest pairs ourselves.
 
     Honest limitation: two different photos of the same lesion (different
     zoom or angle) will usually NOT be caught by any of these.
@@ -356,16 +390,75 @@ def leakage_check(root=DERM_PATH, near_dup_bits=4, out_path="results/leakage_che
 
     md5 = {s: [hashlib.md5(images[i].tobytes()).hexdigest() for i in idx[s]] for s in idx}
     dh = {s: np.array([_dhash(images[i]) for i in idx[s]]) for s in idx}
+    small = {}   # half-size copies, made only when an image is shortlisted
 
-    report = {"near_dup_threshold_bits": near_dup_bits}
+    def get_small(i):
+        if i not in small:
+            small[i] = _small(images[i])
+        return small[i]
+
+    report = {"hash_bits": hash_bits, "copy_diff_threshold": copy_diff}
+    pair_rows = []
     for a, b in [("train", "val"), ("train", "test"), ("val", "test")]:
-        dmin = _hamming_min(dh[b], dh[a])
+        confirmed = 0
+        for k, ib in enumerate(idx[b]):
+            d = _hamming_all(dh[b][k], dh[a])
+            close = np.where(d <= hash_bits)[0]
+            if len(close) == 0:
+                continue
+            close = close[np.argsort(d[close])][:max_candidates]
+            diffs = [_pixel_diff(get_small(ib), get_small(idx[a][c])) for c in close]
+            best = int(np.argmin(diffs))
+            ia = int(idx[a][close[best]])
+            is_copy = diffs[best] <= copy_diff
+            confirmed += is_copy
+            pair_rows.append({"pair": f"{a}-{b}", "index_a": ia, "index_b": int(ib),
+                              "hash_bits": int(d[close[best]]),
+                              "pixel_diff": round(diffs[best], 2),
+                              "is_copy": bool(is_copy)})
         report[f"{a}-{b}"] = {
             "shared_file_names": len(names[a] & names[b]),
             "exact_pixel_copies": len(set(md5[a]) & set(md5[b])),
-            f"near_copies_in_{b}": int((dmin <= near_dup_bits).sum()),
+            f"near_copies_in_{b}": int(confirmed),
         }
     # copies inside train are not leakage, but good to know for the report
     report["exact_copies_within_train"] = len(md5["train"]) - len(set(md5["train"]))
     save_json(report, out_path)
+    cols = ["pair", "index_a", "index_b", "hash_bits", "pixel_diff", "is_copy"]
+    pd.DataFrame(pair_rows, columns=cols).sort_values("pixel_diff").to_csv(pairs_path, index=False)
     return report
+
+
+def plot_leakage_pairs(root=DERM_PATH, pairs_path="results/leakage_pairs.csv",
+                       n=8, which="top", out_path="figures/leakage_pairs.png"):
+    """Show flagged pairs side by side so we can judge them by eye.
+
+    which="top" -> the n closest pairs (smallest pixel difference)
+    which="borderline" -> the n pairs nearest the copy threshold, the ones
+                          where the decision is least obvious
+    """
+    import matplotlib.pyplot as plt
+
+    pairs = pd.read_csv(pairs_path)
+    if len(pairs) == 0:
+        print("no candidate pairs")
+        return
+    if which == "top":
+        pairs = pairs.head(n)
+    else:
+        thr = load_json("results/leakage_check.json")["copy_diff_threshold"]
+        pairs = pairs.iloc[(pairs["pixel_diff"] - thr).abs().argsort()[:n]]
+    images = load_all_images(root)
+    fig, axes = plt.subplots(len(pairs), 2, figsize=(4, 2 * len(pairs)))
+    axes = np.atleast_2d(axes)
+    for r, (_, row) in enumerate(pairs.iterrows()):
+        a_name, b_name = row["pair"].split("-")
+        axes[r, 0].imshow(images[row["index_a"]])
+        axes[r, 0].set_title(f"{a_name} #{row['index_a']}", fontsize=7)
+        axes[r, 1].imshow(images[row["index_b"]])
+        axes[r, 1].set_title(f"{b_name} #{row['index_b']}  diff={row['pixel_diff']:.1f}", fontsize=7)
+        axes[r, 0].axis("off"); axes[r, 1].axis("off")
+    fig.tight_layout()
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
