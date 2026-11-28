@@ -1,0 +1,14 @@
+# data never goes into git (it's big and has its own licence)
+data/
+*.zip
+*.hdf5
+
+# model weights live in our Kaggle dataset "p08-checkpoints", not on GitHub
+checkpoints/*
+!checkpoints/.gitkeep
+
+# python / notebook clutter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
