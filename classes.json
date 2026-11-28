@@ -1,0 +1,44 @@
+[
+  {
+    "index": 0,
+    "short": "mel",
+    "name": "Melanoma",
+    "malignant": true
+  },
+  {
+    "index": 1,
+    "short": "nv",
+    "name": "Melanocytic nevus",
+    "malignant": false
+  },
+  {
+    "index": 2,
+    "short": "bcc",
+    "name": "Basal cell carcinoma",
+    "malignant": true
+  },
+  {
+    "index": 3,
+    "short": "akiec",
+    "name": "Actinic keratosis / Bowen\u2019s disease (intraepithelial carcinoma)",
+    "malignant": true
+  },
+  {
+    "index": 4,
+    "short": "bkl",
+    "name": "Benign keratosis (solar lentigo / seborrheic keratosis / lichen planus-like keratosis)",
+    "malignant": false
+  },
+  {
+    "index": 5,
+    "short": "df",
+    "name": "Dermatofibroma",
+    "malignant": false
+  },
+  {
+    "index": 6,
+    "short": "vasc",
+    "name": "Vascular lesion",
+    "malignant": false
+  }
+]

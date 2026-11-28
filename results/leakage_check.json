@@ -1,0 +1,19 @@
+{
+  "near_dup_threshold_bits": 4,
+  "train-val": {
+    "shared_file_names": 0,
+    "exact_pixel_copies": 0,
+    "near_copies_in_val": 25
+  },
+  "train-test": {
+    "shared_file_names": 0,
+    "exact_pixel_copies": 0,
+    "near_copies_in_test": 198
+  },
+  "val-test": {
+    "shared_file_names": 0,
+    "exact_pixel_copies": 0,
+    "near_copies_in_test": 22
+  },
+  "exact_copies_within_train": 2
+}
