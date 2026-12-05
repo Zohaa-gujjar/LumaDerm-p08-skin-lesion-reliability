@@ -1,0 +1,87 @@
+% =====================================================================
+% Section 5: Experimental setup. Written by Moteba (Person 2).
+% Fill every \todo{} from the finished runs (see HANDOFF_2.md).
+% =====================================================================
+\providecommand{\todo}[1]{\textcolor{red}{[#1]}}
+
+\section{Experimental setup}
+\label{sec:setup}
+
+\paragraph{Data and protocol.} All experiments use the official MedIMeta train/validation/test
+split of the dermatoscopy task (Section~\ref{sec:dataset}). Images are $224\times224$ RGB.
+\emph{All} training, model selection, hyper-parameter choices and comparisons in this section
+use the training and validation sets only; the test set is not loaded by any of the code used
+here (it is switched off in the data loader and is first used in Person~3's single final evaluation).
+The validation set has only 193 images (1 dermatofibroma, 3 vascular, 8 actinic keratosis),
+so one image is worth 0.5 accuracy points and rare-class recalls take very coarse values.
+We therefore never rank two configurations by a single run, and treat differences of a few
+points as noise unless they persist over seeds.
+
+\paragraph{Hardware and software.} Training ran on a Kaggle notebook with one NVIDIA T4 GPU,
+using mixed precision (float16 autocast with gradient scaling). Software versions are pinned in
+\texttt{requirements.txt}; the ImageNet weights are \texttt{ResNet18\_Weights.IMAGENET1K\_V1}
+from torchvision \todo{PyTorch / torchvision versions from the notebook output}.
+\todo{total GPU time, from the \texttt{train\_minutes} field of configs/*.json}.
+
+\paragraph{Seeds and reproducibility.} Seeds 0, 1, 2 are used for every model in the
+results table, and seeds 3 and 4 are added for the final recipe (B3) so that five models are
+available for Person~3's ensemble. A seed fixes the Python, NumPy and PyTorch generators, the
+data order and the head initialisation. The five final members therefore differ in head
+initialisation, data order and augmentation, but share the same pretrained backbone, which
+limits ensemble diversity (Section~\ref{sec:approach2}). Every run saves its full
+configuration (\texttt{configs/<run>.json}), its learning curves and its validation logits, and
+appends one row to \texttt{results.csv}. A runner that skips finished runs prevents duplicate
+rows. Differences in the third decimal between reruns are expected, since some GPU operations are not
+bit-exact; B0 and B1 reproduce bit-for-bit on CPU with the extended training code (unit-tested).
+
+\paragraph{Tuning protocol.} Tuning was deliberately small, as the brief asks, and used the
+validation set only. Four combinations were run on top of the starting recipe: augmentation on in
+all of them, and only the loss changed (cross-entropy, focal $\gamma=2$, inverse-frequency
+weighted cross-entropy, logit-adjusted cross-entropy). This design isolates two effects:
+augmentation (B2b versus the cross-entropy run with augmentation) and the loss (the other three
+versus the cross-entropy run). Each combination used seeds 0 and 1, because one seed on a validation
+set of 193 images can differ by more than the effect being measured. \emph{Every} tuning run is
+listed in Table~\ref{tab:tuning}, not only the best one.
+
+\paragraph{Selection rules, fixed before the runs.} (i) The starting model for B3 is the one of
+B2a and B2b with the higher mean validation macro-F1. (ii) The B3 loss is the one with the highest mean
+validation macro-F1; candidates within 0.01 of the best are ranked by their mean recall on
+melanoma, basal cell carcinoma and actinic keratosis, since those are the safety-critical classes
+of our reliability definition. The numbers behind both decisions are saved in
+\texttt{configs/p2\_decisions.json}.
+\todo{state the two outcomes, and whether the tie rule was needed}
+
+\begin{table}[t]
+\centering
+\caption{Final hyper-parameters. Frozen at the end of tuning in \texttt{configs/B3\_final.yaml}.}
+\label{tab:hparams}
+\small
+\begin{tabular}{lll}
+\toprule
+Setting & B2a (frozen) & B2b / B3 (fine-tuned) \\
+\midrule
+Backbone                & ResNet-18, ImageNet & ResNet-18, ImageNet \\
+Head                    & Dropout(0.3) + Linear(512,7) & Dropout(0.3) + Linear(512,7) \\
+Optimiser               & Adam & AdamW, weight decay $10^{-4}$ \\
+Learning rate           & $10^{-3}$ (head) & $10^{-4}$ backbone, $10^{-3}$ head \\
+Schedule                & constant & 1 warm-up epoch, cosine decay \\
+Epochs / early stopping & 15 / none & 18 / patience 6 (val macro-F1) \\
+Batch size              & 64 & 64 \\
+Normalisation           & ImageNet mean/std & ImageNet mean/std \\
+Augmentation            & none & B2b: none; B3: flips, rotation 20$^\circ$, colour jitter, crop 0.8--1 \\
+Loss                    & cross-entropy & B2b: cross-entropy; B3: \todo{selected loss} \\
+Checkpoint rule         & best val macro-F1 & best val macro-F1 \\
+Trainable parameters    & 3{,}591 (of 11{,}180{,}103) & 11{,}180{,}103 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Parameter counts.} For frozen models the count of trainable parameters is only the
+head; Table~\ref{tab:params} also reports the total.
+
+\paragraph{Results ladder.} The ablation table (B0 $\to$ B3, mean $\pm$ std over seeds 0--2) is
+\texttt{tables/ablation\_B0\_B3.tex}, generated directly from \texttt{results.csv}. No value in it is typed by hand.
+\input{tables/ablation_B0_B3}
+\input{tables/tuning_runs}
+\input{tables/parameters}
+\todo{one paragraph reading the ablation table: what each step changed in macro-F1, balanced accuracy, malignant recall and ECE, and which differences are larger than the seed spread}

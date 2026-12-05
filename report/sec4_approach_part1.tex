@@ -1,0 +1,115 @@
+% =====================================================================
+% Section 4 (part 1): Proposed approach. Written by Moteba (Person 2).
+% Person 3 adds part 2 (calibration, ensemble vs MC dropout, abstention).
+% Needs: \usepackage{xcolor,booktabs,graphicx}
+% \todo{...} marks a sentence that can only be finished after the runs:
+% fill it from tables/*.tex and configs/p2_decisions.json, then delete the macro.
+% =====================================================================
+\providecommand{\todo}[1]{\textcolor{red}{[#1]}}
+
+\section{Proposed approach, part 1: a stronger and more balanced classifier}
+\label{sec:approach1}
+
+The baseline of Section~\ref{sec:baseline} is a small network trained from random
+weights on the training split alone. Its weak points are known from Section~\ref{sec:baseline}:
+it underfits (the training loss was still falling at the last epoch), and it
+recognises the rare classes poorly. Part~1 of our approach changes the
+\emph{classifier} in four controlled steps; Person~3's part~2 then makes the
+classifier's \emph{confidence} dependable. We add one component at a time
+(B0 $\to$ B3), so each contribution can be measured on the same validation split.
+
+\subsection{Why transfer learning}
+\label{sec:transfer}
+A convolutional network learns generic features (edges, colour blobs, textures)
+in its early layers and task-specific ones in its late layers
+\cite{yosinski2014transferable}. A network trained on ImageNet \cite{deng2009imagenet}
+has already learned good generic features from over a million images, which our
+training split cannot provide. We use ResNet-18 \cite{he2016resnet}:
+it is small enough to train many times on a free GPU (11.2\,M parameters), it was
+already named in our proposal, and its residual connections make fine-tuning stable.
+We replace its 1000-way output layer by a head for our 7 classes, and use ImageNet
+normalisation so that the inputs look the way the pretrained weights expect.
+
+\textbf{Head and dropout.} Every pretrained model ends in
+\texttt{Dropout(0.3)} $\to$ \texttt{Linear}$(512\to 7)$ \cite{srivastava2014dropout}.
+Dropout regularises the small head, and, by agreement within the team, it is kept
+in \emph{every} model from here on because MC dropout (Section~\ref{sec:approach2})
+needs random dropout at inference time. A code check
+(\texttt{verify\_dropout\_head}) is run on every final checkpoint.
+
+\subsection{B2a: feature extraction, and B2b: fine-tuning}
+\label{sec:b2}
+\textbf{B2a (feature extraction).} The whole backbone is frozen; only the head is
+trained, with Adam and learning rate $10^{-3}$ for 15 epochs and plain cross-entropy
+(3{,}591 trainable parameters). One detail matters here: freezing weights is not
+enough, because BatchNorm layers also keep \emph{running} mean and variance
+statistics that \texttt{model.train()} would keep updating
+\cite{ioffe2015batchnorm}. The ``frozen'' features would drift away from the ImageNet
+features during training. Our model class therefore keeps the frozen backbone in
+evaluation mode while the head trains (checked by a unit test: the backbone's weights
+\emph{and} BatchNorm statistics are bit-identical before and after training).
+As a small extra, B2a$+$ replaces the linear head by a two-layer MLP
+($512\to256\to7$, ReLU, dropout before the last layer), which tests whether a
+non-linear head extracts more from fixed features.
+
+\textbf{B2b (full fine-tuning).} The same network, with every layer trainable.
+Pretrained layers need small updates, while the freshly initialised head needs
+large ones, so we use two learning rates: $10^{-4}$ for the backbone and $10^{-3}$
+for the head. The optimiser is AdamW \cite{loshchilov2019adamw} with weight decay
+$10^{-4}$, applied only to weight matrices and convolution kernels, not to biases or
+BatchNorm parameters. The learning rate is warmed up for one epoch and then follows
+a cosine decay \cite{loshchilov2017sgdr}; the warm-up protects the pretrained weights
+from large early gradients coming from the random head. Training lasts at most 18
+epochs, with early stopping when the validation macro-F1 has not improved for 6
+epochs. In both models the checkpoint is the epoch with the best validation
+macro-F1, the same rule as for the baseline.
+
+\textbf{Why fine-tuning should help, and when it might not.} Fine-tuning lets the
+late convolution blocks adapt ImageNet features to dermoscopy, where texture
+and colour patterns (pigment networks, vessel patterns) differ from everyday
+photographs. The risk is the opposite: with only 1 dermatofibroma and 3 vascular
+lesions in the validation set, and only 115 dermatofibroma images in the training set, a large
+network can memorise the rare classes. \todo{one sentence with the B2a vs B2b numbers from tables/ablation\_B0\_B3.tex and which rule outcome was recorded in configs/p2\_decisions.json}.
+
+\subsection{B3: imbalance-aware loss and augmentation}
+\label{sec:b3}
+B3 starts from the better of B2a and B2b (decided by a rule fixed beforehand,
+Section~\ref{sec:setup}) and adds the two components of the proposal.
+
+\textbf{Augmentation} (training images only): random horizontal and vertical flips
+(a lesion has no ``up''), rotation up to $20^\circ$, mild brightness/contrast/saturation
+jitter, and random resized crops with scale $0.8$--$1$. The colour jitter is kept small
+on purpose, because colour is a diagnostic cue for skin lesions.
+
+\textbf{Imbalance loss.} Person~1 compared focal loss \cite{lin2017focal} and
+class-weighted cross-entropy on the baseline and chose focal loss by the agreed rule,
+while noting that focal loss was not a real improvement over plain cross-entropy
+(the difference was inside seed noise) and that weighted cross-entropy raised
+rare-class recall but over-predicted rare classes. Because that result came from a
+network that underfits, we do not assume it carries over to a pretrained model, and we
+compare \emph{three} losses again on B3, plus one more:
+\emph{logit-adjusted cross-entropy} \cite{menon2021longtail}. It trains with
+$\mathrm{CE}(z + \tau \log \pi,\,y)$, where $\pi$ is the vector of training-class
+frequencies and $\tau=1$, and uses the plain logits $z$ at test time. The network must
+then produce larger scores for a rare class to win despite the prior shift, so
+\emph{after} training the plain scores are balanced between classes. This differs
+from weighted cross-entropy, which multiplies the loss of rare images and therefore
+pushes predictions toward rare classes more than needed. It is a
+single line of code, adds no hyper-parameter apart from $\tau$, and is a natural
+candidate for a system whose goal is dependable behaviour on rare classes.
+A caveat that Person~3 must keep in mind: because logit adjustment deliberately
+changes the class prior implied by the scores, temperature scaling alone cannot
+restore calibration to the validation distribution, where nevus is still dominant.
+\todo{one sentence on which loss was selected, with its macro-F1, malignant recall and ECE; say plainly if the differences are inside seed noise}
+
+\subsection{Grad-CAM for inspection}
+For the error analysis we provide a Grad-CAM tool \cite{selvaraju2017gradcam} on the last
+convolution block (\texttt{layer4}) of the ResNet. It back-propagates the score of a class
+to the $7\times7$ feature maps, weights each map by its average gradient, and shows
+the positive evidence as a heat map over the image. We also implement the Grad-CAM++
+weighting \cite{chattopadhyay2018gradcampp}. Beyond pictures, the tool computes the
+share of attention lying outside a central disc (\texttt{border\_attention}); for a perfectly
+uniform map this share is 0.80, so a clearly higher value suggests that the network
+looks at the dark vignette, a ruler or ink marks rather than at the lesion.
+A heat map shows where the network looked, not that it is right, and we use it as an
+indication only (Section~\ref{sec:errors}).
