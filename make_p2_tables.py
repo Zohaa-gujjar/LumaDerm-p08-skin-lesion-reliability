@@ -28,7 +28,7 @@ LADDER = [("B0", "B0  baseline CNN, CE"),
           ("B2a", "B2a  ResNet-18 frozen (linear head)"),
           ("B2a_mlp", "B2a+ ResNet-18 frozen (MLP head)"),
           ("B2b", "B2b  ResNet-18 fine-tuned"),
-          ("B3", "B3  fine-tuned + aug + imbalance loss")]
+          ("B3", "B3  fine-tuned + augmentation (final recipe)")]
 
 
 def _load(path="results/results.csv"):

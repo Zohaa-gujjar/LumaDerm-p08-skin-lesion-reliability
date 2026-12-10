@@ -69,16 +69,15 @@ late convolution blocks adapt ImageNet features to dermoscopy, where texture
 and colour patterns (pigment networks, vessel patterns) differ from everyday
 photographs. The risk is the opposite: with only 1 dermatofibroma and 3 vascular
 lesions in the validation set, and only 115 dermatofibroma images in the training set, a large
-network can memorise the rare classes. \todo{one sentence with the B2a vs B2b numbers from tables/ablation\_B0\_B3.tex and which rule outcome was recorded in configs/p2\_decisions.json}.
+network can memorise the rare classes. On the validation set, fine-tuning raised the mean macro-F1 from $0.429\pm0.004$ (B2a, frozen) to $0.810\pm0.022$ (B2b), and the balanced accuracy from $0.394$ to $0.793$ (three seeds each), a gap far larger than the seed spread, so B2b was the starting point of B3 by our selection rule. Freezing was not just worse than fine-tuning but worse than the baseline trained from scratch (macro-F1 $0.524$): a linear head on fixed ImageNet features does not separate the rare classes. A non-linear head helped only a little ($0.511\pm0.053$). B2b also overfits quickly: its training accuracy reaches $100\%$ after about ten epochs while the validation loss rises, and early stopping selected epochs 5 to 7.
 
 \subsection{B3: imbalance-aware loss and augmentation}
 \label{sec:b3}
 B3 starts from the better of B2a and B2b (decided by a rule fixed beforehand,
-Section~\ref{sec:setup}) and adds the two components of the proposal.
+Section~\ref{sec:setup}) and tests the two components of the proposal: augmentation and an imbalance-aware loss. The final recipe contains only those components that the validation results supported; the selected loss was plain cross-entropy, so B3 differs from B2b by augmentation only.
 
 \textbf{Augmentation} (training images only): random horizontal and vertical flips
-(a lesion has no ``up''), rotation up to $20^\circ$, mild brightness/contrast/saturation
-jitter, and random resized crops with scale $0.8$--$1$. The colour jitter is kept small
+(a lesion has no ``up''), rotation up to $20^\circ$, mild colour jitter (brightness, contrast and saturation $\pm0.2$, hue $\pm0.02$), and random resized crops with scale $0.8$--$1$. The colour jitter is kept small
 on purpose, because colour is a diagnostic cue for skin lesions.
 
 \textbf{Imbalance loss.} Person~1 compared focal loss \cite{lin2017focal} and
@@ -100,7 +99,7 @@ candidate for a system whose goal is dependable behaviour on rare classes.
 A caveat that Person~3 must keep in mind: because logit adjustment deliberately
 changes the class prior implied by the scores, temperature scaling alone cannot
 restore calibration to the validation distribution, where nevus is still dominant.
-\todo{one sentence on which loss was selected, with its macro-F1, malignant recall and ECE; say plainly if the differences are inside seed noise}
+Cross-entropy was selected. With augmentation on, its mean validation macro-F1 was $0.713$, against $0.701$ for focal loss, $0.695$ for logit-adjusted and $0.692$ for weighted cross-entropy (two seeds each). The lead over the second-best loss ($0.012$) exceeds the $0.01$ tie margin, so the tie rule on malignant recall was not needed. Weighted and logit-adjusted cross-entropy gave a higher mean balanced accuracy ($0.815$ and $0.814$, against $0.783$) but a lower accuracy and macro-F1, which is what over-predicting rare classes would look like. All these differences lie within the seed-to-seed spread (standard deviations $0.02$ to $0.05$) and rest on two seeds, so we do not claim that any loss is better or worse than another. Logit adjustment was the least stable (melanoma recall $0.905$ for seed~0 and $0.524$ for seed~1).
 
 \subsection{Grad-CAM for inspection}
 For the error analysis we provide a Grad-CAM tool \cite{selvaraju2017gradcam} on the last
@@ -113,3 +112,12 @@ uniform map this share is 0.80, so a clearly higher value suggests that the netw
 looks at the dark vignette, a ruler or ink marks rather than at the lesion.
 A heat map shows where the network looked, not that it is right, and we use it as an
 indication only (Section~\ref{sec:errors}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/gradcam_examples.png}
+\caption{Grad-CAM for the final recipe (B3, seed 0) on six validation images: three correct (left) and the three most confident errors (right). Top: image; bottom: attention, with the share of attention outside a central disc. A uniform map would give $0.80$.}
+\label{fig:gradcam}
+\end{figure}
+
+In Figure~\ref{fig:gradcam} the attention lies on the lesion in all six images, including the three confident errors (nevus predicted as BCC, benign keratosis predicted as dermatofibroma, nevus predicted as benign keratosis). The share of attention outside the central disc is $0.45$ to $0.69$, below the uniform value of $0.80$. So these particular errors are not explained by the network looking at the background; they are confusions between lesions. Six images are too few to say anything about the model in general, and Person~3's error analysis (Section~\ref{sec:errors}) applies the same check to the most confidently wrong test images.

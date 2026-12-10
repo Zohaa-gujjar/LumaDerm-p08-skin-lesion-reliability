@@ -20,8 +20,8 @@ points as noise unless they persist over seeds.
 \paragraph{Hardware and software.} Training ran on a Kaggle notebook with one NVIDIA T4 GPU,
 using mixed precision (float16 autocast with gradient scaling). Software versions are pinned in
 \texttt{requirements.txt}; the ImageNet weights are \texttt{ResNet18\_Weights.IMAGENET1K\_V1}
-from torchvision \todo{PyTorch / torchvision versions from the notebook output}.
-\todo{total GPU time, from the \texttt{train\_minutes} field of configs/*.json}.
+from torchvision The runs used PyTorch 2.11.0 with CUDA 13.0..
+All 23 training runs of this part (tuning and the extra ViT run included) took about 137 minutes of GPU time in total (sum of the \texttt{train\_minutes} field of the run configurations)..
 
 \paragraph{Seeds and reproducibility.} Seeds 0, 1, 2 are used for every model in the
 results table, and seeds 3 and 4 are added for the final recipe (B3) so that five models are
@@ -49,7 +49,7 @@ validation macro-F1; candidates within 0.01 of the best are ranked by their mean
 melanoma, basal cell carcinoma and actinic keratosis, since those are the safety-critical classes
 of our reliability definition. The numbers behind both decisions are saved in
 \texttt{configs/p2\_decisions.json}.
-\todo{state the two outcomes, and whether the tie rule was needed}
+The outcomes were: B2b was chosen as the starting point (macro-F1 $0.810$ against $0.429$ for B2a), and cross-entropy was chosen as the B3 loss. The tie rule was not needed, because the best loss led the second best by $0.012$, more than the $0.01$ margin. Section~\ref{sec:approach1} gives the numbers of each candidate.
 
 \begin{table}[t]
 \centering
@@ -69,7 +69,7 @@ Epochs / early stopping & 15 / none & 18 / patience 6 (val macro-F1) \\
 Batch size              & 64 & 64 \\
 Normalisation           & ImageNet mean/std & ImageNet mean/std \\
 Augmentation            & none & B2b: none; B3: flips, rotation 20$^\circ$, colour jitter, crop 0.8--1 \\
-Loss                    & cross-entropy & B2b: cross-entropy; B3: \todo{selected loss} \\
+Loss                    & cross-entropy & cross-entropy (B2b and B3) \\
 Checkpoint rule         & best val macro-F1 & best val macro-F1 \\
 Trainable parameters    & 3{,}591 (of 11{,}180{,}103) & 11{,}180{,}103 \\
 \bottomrule
@@ -84,4 +84,9 @@ head; Table~\ref{tab:params} also reports the total.
 \input{tables/ablation_B0_B3}
 \input{tables/tuning_runs}
 \input{tables/parameters}
-\todo{one paragraph reading the ablation table: what each step changed in macro-F1, balanced accuracy, malignant recall and ECE, and which differences are larger than the seed spread}
+
+\paragraph{Reading the ladder.} Pretraining alone is not enough: with a frozen backbone the model is below the baseline in macro-F1 (B2a $0.429$ against B0 $0.524$), and an MLP head only brings it back to baseline level ($0.511$). Full fine-tuning is the large step (B2b: macro-F1 $0.810$, balanced accuracy $0.793$, accuracy $0.874$), and it also lowers the ECE from $0.128$ (B0) to $0.082$. Adding augmentation (B3) leaves the balanced accuracy unchanged ($0.799$ against $0.793$) but lowers the macro-F1 to $0.733\pm0.048$ and the accuracy to $0.850$.
+
+The per-class results printed during training show where this macro-F1 drop comes from: it is almost entirely the dermatofibroma class, which has a single validation image. B2b classified that image correctly in all three seeds without any false alarm (F1 $1.00$). B3 also found it, but labelled two to three further images as dermatofibroma (precision $0.31$, F1 $0.47$). This one class accounts for $0.076$ of the $0.077$ macro-F1 difference. The other classes largely offset each other: B3 has a higher recall for melanoma ($0.746$ against $0.603$) and AKIEC ($0.417$ against $0.375$) but a lower recall for BCC ($0.822$ against $0.911$) and a lower F1 for benign keratosis ($0.668$ against $0.831$). With 21 melanoma, 15 BCC and 8 AKIEC validation images, these recall differences amount to about three, one to two, and less than one image. B3 has a lower negative log-likelihood ($0.486$ against $0.563$) and B2b a lower Brier score ($0.205$ against $0.229$); the ECE is the same ($0.078$ against $0.082$). We therefore do not consider B2b and B3 clearly separable on this validation set. We keep B3 as the final recipe because it is the one specified in our plan, and we report B2b next to it in every table so that the reader can judge. Whatever the choice, the test set is used only once, by Person~3, after this decision.
+
+\paragraph{Optional transformer comparison.} As an extra reference, DeiT-small \cite{touvron2021deit} (21.7\,M parameters) was fine-tuned with the B3 recipe for one seed. It reached accuracy $0.876$, balanced accuracy $0.864$, macro-F1 $0.774$, ECE $0.075$ and recalls of $0.714$ (melanoma), $0.800$ (BCC) and $0.750$ (AKIEC). On a single seed this is not a ranking: its macro-F1 is about the same as the best of the five ResNet B3 seeds ($0.679$ to $0.772$), and its balanced accuracy is above all five ($0.751$ to $0.830$). It is not used further.
