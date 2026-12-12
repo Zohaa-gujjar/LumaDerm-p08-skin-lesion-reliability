@@ -1,0 +1,23 @@
+norm: imagenet
+batch_size: 64
+loss: ce
+augment: true
+model_id: B3
+model_name: resnet18_ft
+description: 'B3 final: resnet18_ft + augmentation + cross-entropy'
+epochs: 18
+optimizer: adamw
+lr_backbone: 0.0001
+lr_head: 0.001
+weight_decay: 0.0001
+scheduler: cosine
+warmup_epochs: 1
+patience: 6
+selected_from: B3t_ce_aug
+seeds:
+- 0
+- 1
+- 2
+- 3
+- 4
+selection_rule: see configs/p2_decisions.json

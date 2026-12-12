@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Parameter counts. For frozen models only the head is trained.}
+\label{tab:params}
+\small
+\begin{tabular}{lrr}
+\toprule
+Model & Trainable & Total \\
+\midrule
+B0  baseline CNN, CE & 94,151 & 94,151 \\
+B1  baseline + focal & 94,151 & 94,151 \\
+B1  baseline + weighted CE & 94,151 & 94,151 \\
+B2a  ResNet-18 frozen (linear head) & 3,591 & 11,180,103 \\
+B2a+ ResNet-18 frozen (MLP head) & 133,127 & 11,309,639 \\
+B2b  ResNet-18 fine-tuned & 11,180,103 & 11,180,103 \\
+B3  fine-tuned + augmentation (final recipe) & 11,180,103 & 11,180,103 \\
+\bottomrule
+\end{tabular}
+\end{table}
