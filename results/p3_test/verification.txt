@@ -1,0 +1,28 @@
+counts [171 909  93  43 217  44  35]
+final acc 0.8413 bal 0.7063 errors 240
+caught 288 deferred cancers 2 cleared 17 of 307 | flagged 580 PPV 0.497 | false alarms 292 of 1205 | deferred 21 auto 911 auto acc 0.9528
+cleared by class [13  0  4  0] argmax benign cancers 90
+flag recall by class [(0, np.float64(0.918)), (2, np.float64(0.946)), (3, np.float64(1.0))] cancer rate among auto 0.0187
+LAC cov 0.9166666666666666
+true mel: wrong argmax but mel in set 34
+flag (T,tau,recall,false alarm,AUROC):
+   B0_seed0 (0.846, 0.178, np.float64(0.85), np.float64(0.334), np.float64(0.849))
+   B0_seed1 (0.647, 0.308, np.float64(0.717), np.float64(0.234), np.float64(0.834))
+   B0_seed2 (0.715, 0.383, np.float64(0.704), np.float64(0.207), np.float64(0.847))
+   B3_seed0 (1.94, 0.289, np.float64(0.84), np.float64(0.15), np.float64(0.929))
+   B3_seed1 (1.228, 0.165, np.float64(0.883), np.float64(0.266), np.float64(0.92))
+   B3_seed2 (1.729, 0.276, np.float64(0.798), np.float64(0.134), np.float64(0.92))
+   B3_seed3 (1.61, 0.106, np.float64(0.951), np.float64(0.352), np.float64(0.928))
+   B3_seed4 (1.544, 0.215, np.float64(0.935), np.float64(0.288), np.float64(0.927))
+   B3_vit_seed0 (1.726, 0.404, np.float64(0.762), np.float64(0.086), np.float64(0.936))
+   ensemble (1.138, 0.169, np.float64(0.938), np.float64(0.242), np.float64(0.942))
+final-ViT bal 0.028191788206792023 [-0.00738723  0.06319658] acc [-0.00529101  0.02843915]
+difficult 663 easy per class [ 50 764   7   4  21   0   3]
+difficult indep acc 0.23831070889894418 final 0.6862745098039216 errors 208
+easy indep acc 0.9882214369846879 final 0.9623085983510011 errors 32
+overall bal: B0_indep 0.34704786734697735 per class [0.357 0.912 0.285 0.36  0.258 0.    0.257]
+border table [[np.int64(24), np.int64(216)], [np.int64(23), np.int64(1249)]] fisher SignificanceResult(statistic=np.float64(6.033816425120773), pvalue=np.float64(1.2050031727849099e-08))
+high-border err rate 0.5106382978723404 others 0.14744027303754267 classes hi [ 9 12  8  2 10  3  3] err hi true [8 1 5 2 4 1 3]
+cleared cancers conf [0.99 0.97 0.97 0.96 0.94 0.93 0.92 0.91 0.91 0.86 0.84 0.84 0.83 0.82
+ 0.81 0.65 0.62]
+always-nv acc 0.6011904761904762

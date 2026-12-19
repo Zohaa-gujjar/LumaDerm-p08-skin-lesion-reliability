@@ -1,6 +1,6 @@
 % =====================================================================
 % Sections 6-9 + contribution statement + AI disclosure. Written by Person 3.
-% Every \todo{} is filled from files written by final_analysis.run_all():
+% All numbers come from files written by final_analysis.run_all() and verify_test_results.py:
 %   results/final_test_results.csv, results/p3_test/*.json|csv, tables/p3_*.tex
 % Write the sentence the numbers support, even if it is a negative result.
 % =====================================================================
@@ -15,23 +15,33 @@ validation, the test set contains enough rare-class images for meaningful per-cl
 
 \input{tables/p3_test_main}
 
-\textbf{The ladder.} \todo{2--3 sentences from Table~\ref{tab:test_main}: B0 $\to$ B3 gain in balanced accuracy and
-melanoma recall; whether B2b vs B3 differ on test (they did not on validation); where the DeiT row falls (one seed,
-not the main model).} Validation numbers were optimistic (best epoch chosen on validation): \todo{validation vs test
-balanced accuracy of B3}.
+\textbf{The ladder.} Fine-tuning a pretrained network is the largest single step: balanced accuracy rises from $0.353$ (B0) to
+$0.633$ (B2b), while a frozen backbone reaches only $0.409$--$0.480$. Augmentation adds a smaller gain (B3: $0.655$ on the
+same three seeds), and averaging the five B3 networks another (final system: $0.706$; macro-F1 $0.751$ against $0.360$ for
+B0). Accuracy alone hides this, because always answering ``nevus'' already scores $0.601$. Loss re-weighting on the small
+CNN (B1) did not help: weighted cross-entropy raises melanoma recall to $0.573$ but drops accuracy to $0.483$. DeiT-small is
+the best \emph{single} network (balanced accuracy $0.678$), but it is one seed. The final system is $0.028$ higher, with a
+95\% interval of $[-0.007, 0.063]$ that includes zero, so we do not claim that it beats DeiT. Validation numbers were optimistic (best epoch chosen on validation): B3 (five seeds) falls from a balanced accuracy of $0.794$ on validation to $0.666$ on test.
 
 \textbf{Is the improvement real?} Table~\ref{tab:bootstrap} gives paired bootstrap intervals \cite{efron1993bootstrap}:
 the same resampled test images are scored by both models, so the shared difficulty of the images cancels out.
-\todo{B0 vs B3 and B0 vs final: which CIs exclude 0. B3 vs final: what the ensemble + temperature add (expected:
-ECE/NLL/AURC improve; accuracy changes little).}
+Both B0 vs B3 and B0 vs the final system improve accuracy, balanced accuracy, macro-F1, melanoma recall, NLL, Brier score
+and AURC, and every interval excludes zero. The step from B3 to the final system is smaller but also clear: balanced accuracy
+$+0.051$ $[0.031, 0.071]$, melanoma recall $+0.047$ $[0.011, 0.084]$, AURC $-0.013$ $[-0.015, -0.010]$. One metric did
+\emph{not} improve over the baseline: the ECE of B0 ($0.031$) and of the final system ($0.033$) cannot be distinguished. B0 is
+often wrong but knows it, which is why ECE must be read together with accuracy, NLL and AURC. Before temperature scaling, B3 even had
+a worse ECE than B0 ($0.072$). Resampling also biases binned ECE upwards, so the ECE intervals are only indicative.
 
 \input{tables/p3_bootstrap}
 
-\textbf{Calibration.} \todo{ECE/NLL of B3 vs B4 vs final on test; did the validation temperatures transfer?
-Accuracy identical for B3 and B4 by construction.}
+\textbf{Calibration.} The temperatures fitted on 193 validation images transferred to the test set: the ECE of B3 falls from $0.066$ to
+$0.029$ and its NLL from $0.609$ to $0.532$ (five seeds), with identical predictions. The final system reaches the lowest NLL
+of all models ($0.454$).
 
-\textbf{Risk and coverage.} \todo{Figure~\ref{fig:rc_test}: AURC of B0, B3, B4, final; accuracy at 90\% and 80\%
-coverage (Table~\ref{tab:coverage}); malignant recall strict vs safe.}
+\textbf{Risk and coverage.} The final system has the lowest AURC ($0.038$, against $0.054$ for B3, $0.053$ for MC dropout and $0.133$ for B0;
+Figure~\ref{fig:rc_test}), which confirms the validation choice of the ensemble. Answering only the most confident 90\% or 80\%
+of images raises its accuracy from $0.841$ to $0.885$ and $0.922$ (Table~\ref{tab:coverage}). MC dropout changes almost nothing
+compared with temperature scaling alone, as expected from a single dropout layer before the classifier.
 
 \begin{figure}[t]
 \centering
@@ -45,13 +55,22 @@ of the final system, with the accuracy of the top prediction for each set size.}
 \input{tables/p3_coverage}
 
 \textbf{The decision layer on test} (\texttt{results/p3\_test/system\_test.json}):
-\todo{malignant\_caught [CI] vs the 90\% target and the conformal bound; malignant\_safe; malignant\_auto\_cleared
-(the dangerous outcome) vs B3's malignant$\to$benign rate; false-alarm rate; deferral and automatic rates;
-accuracy of automatic answers.}
+of 307 malignant lesions, \textbf{288 (93.8\%, 95\% CI 91.2--96.4\%) are flagged}, 2 more are deferred, and
+\textbf{17 (5.5\%, CI 3.1--8.1\%) are wrongly cleared} as benign (13 melanomas and 4 BCC; every AKIEC is flagged). This meets
+the 90\% target and agrees with the expected recall of at least 91\% from the conformal rule. Without the decision layer, the
+same ensemble would call 90 cancers (29.3\%) benign. The price is the false-alarm rate: 24.2\% of benign lesions are flagged,
+more than the 18.8\% seen on validation, so about half of all flagged images (292 of 580) are benign. The system answers 60.3\%
+of images automatically, and 95.3\% of those answers are correct; only 1.4\% are deferred. As an exploratory check made after
+the test run, we built the same flag for the single B0 networks: it catches only 70--85\% of cancers at false-alarm rates of
+21--33\%, and the area under the ROC curve for malignant vs.\ benign is $0.83$--$0.85$ against $0.94$ for the final system.
+The gain therefore comes from the better model as well as from the threshold.
 
-\textbf{Prediction sets on test} (\texttt{conformal\_test.json}): \todo{coverage vs 0.90; mean size; coverage per
-class (rare classes and akiec below 90\%? marginal coverage does not promise per-class coverage); validation and test
-class mixes differ (df 0.5\% vs 2.9\%), which can break exchangeability.}
+\textbf{Prediction sets on test} (\texttt{conformal\_test.json}): the sets contain the true diagnosis for $91.7\%$ of images (target $90\%$) with a mean size of $1.27$. The size works as a
+difficulty signal: the top prediction is right for $93\%$ of the images with one diagnosis, $60\%$ with two and $32\%$ with
+three. Coverage is \emph{not} equal across classes: $97.7\%$ for nevus but $84.8\%$ for melanoma, $81.7\%$ for BCC and only
+$65.1\%$ for AKIEC. The $90\%$ holds on average, carried by the large nevus class; it must not be read as a promise for each
+disease. This is why safety rests on the malignancy flag, which is calibrated on the malignant cases themselves, and not on
+the sets.
 
 \begin{figure}[t]
 \centering
@@ -66,30 +85,43 @@ Right: final system (ensemble of five B3 networks + temperature).}
 We look at difficulty in three independent ways (\texttt{results/p3\_test/difficult\_cases.json}).
 
 \textbf{Class-defined.} \input{tables/p3_per_class}
-\todo{Rare classes df/vasc and the mel/nv/bkl trio: trio accuracy B0 vs final; share of melanomas called nevus or
-keratosis, B0 vs final.}
+Every class improves over B0, and the rare classes improve most: dermatofibroma from $0.00$ to $0.68$ and vascular lesions
+from $0.14$ to $0.66$. For AKIEC the interval just includes zero (43 images). On the look-alike trio mel/nv/bkl, accuracy rises
+from $0.732$ to $0.870$, and the share of melanomas called nevus or keratosis falls from $48.5\%$ to $33.9\%$. One melanoma in
+three is thus still mislabelled by the top prediction, which remains the main weakness of the classifier.
 
 \textbf{Baseline-defined.} Person~1's rule (Section~\ref{sec:dataset}) marks a test image difficult if B0 (seeds
-0--2, averaged) gets it wrong or gives the true class a margin below 0.2: \todo{N of 1,512 images}. Measuring those
+0--2, averaged) gets it wrong or gives the true class a margin below 0.2: 663 of 1,512 images (44\%), including all 44 dermatofibromas. Measuring those
 same B0 models on this subset would be circular: they fail on it by construction, so any other model would look
 better (``double dipping'', \cite{kriegeskorte2009circular}). We therefore trained two more B0 copies (seeds 3--4)
 with the same recipe, \emph{not} used to define the subset, as the fair baseline. \input{tables/p3_baseline_difficult}
-\todo{Gain in balanced accuracy over B0\_indep on the difficult subset [CI] vs on the easy rest [CI]; CI of the
-difference-in-differences.}
+On the difficult images the fair baseline has an accuracy of $0.238$ and the final system $0.686$ (balanced accuracy
+$0.215$ vs.\ $0.661$, gain $+0.446$ $[0.392, 0.492]$). On the easy images the final system is slightly \emph{worse}:
+accuracy $0.962$ against $0.988$. The drop in balanced accuracy there looks larger ($-0.122$ $[-0.276, -0.006]$) but rests on 14
+images, because the easy part contains only 7 BCC, 4 AKIEC, 3 vascular lesions and no dermatofibroma. Two cautions apply. The
+easy images were selected because a B0 network gets them right, so another B0 network is favoured there; the contrast between
+the two gains ($+0.568$ $[0.435, 0.722]$) is therefore partly built into the definition. The retrained copies remove the
+circularity of scoring the \emph{same} networks, but not the fact that they share an architecture.
 
-\textbf{Uncertainty-defined.} The 10\% least confident test images contain \todo{X\% of all errors}; accuracy
-\todo{a} inside vs \todo{b} outside; \todo{c\%} of them are malignant; mean prediction-set size \todo{s1 vs s2}.
+\textbf{Uncertainty-defined.} The 10\% least confident test images contain 35\% of all errors (84 of 240); accuracy
+0.44 inside vs 0.89 outside; 34\% of them are malignant; mean prediction-set size 2.07 vs.\ 1.18.
 
-\textbf{Answer.} \todo{One honest paragraph: improved on difficult cases or mostly on easy ones? Use the
-difference-in-differences CI. If the gain is larger on the difficult subset, say so; if not, say that the gain is
-mainly in the average and the remaining value is in knowing which cases are hard (deferral, flag, sets).}
+\textbf{Answer.} We improved the difficult cases, not only the average. The strongest evidence is the class-defined view, which does not
+depend on any model: recall rises by $0.51$ to $0.68$ for dermatofibroma, vascular lesions and benign keratosis, but only by
+$0.04$ for the easy nevus class. The baseline-defined view agrees, with the cautions above. Difficult cases are not solved,
+however: 208 of the 240 remaining errors lie in the baseline-difficult subset, and about a third of melanomas still receive a
+wrong top label. For these the value of the system lies in recognising doubt, through the malignancy flag and larger
+prediction sets.
 
 \section{Error analysis}
 \label{sec:errors}
 \textbf{Confident errors.} Figure~\ref{fig:conf_err} shows the ten most confidently wrong test images with the
-ensemble's Grad-CAM \cite{selvaraju2017gradcam} for the predicted class. \todo{What are they (true $\to$ predicted)?
-Which action did the decision layer take on each (from \texttt{confident\_errors.csv})? Are any of them cancers that
-were automatically cleared?}
+ensemble's Grad-CAM \cite{selvaraju2017gradcam} for the predicted class. Five of the ten are melanomas called nevus with a confidence of $0.94$--$0.99$, and one is a BCC called benign keratosis.
+All six were cleared automatically, so neither the flag nor the deferral rule caught them: \textbf{a confident mistake is
+invisible to every confidence-based safety rule}. Two further errors are benign keratoses called malignant, which the system
+refers; that is the harmless direction. Three of the five melanomas appear to be the same lesion photographed at different
+magnifications, so one unusual lesion produces several errors. In all ten images the attention lies on or around the lesion:
+the model looks at the right place and still misreads it.
 
 \begin{figure}[t]
 \centering
@@ -100,14 +132,25 @@ decision-layer action.}
 \label{fig:conf_err}
 \end{figure}
 
-\textbf{Deferred and uncertain images.} \todo{Figure p3\_deferred\_examples: do they look genuinely ambiguous to
-us? Which classes appear in their prediction sets?}
+\textbf{Deferred and uncertain images.} Figure~\ref{fig:deferred} shows twelve of the 21 deferred images. Their two highest probabilities are usually close (for
+example nevus $0.50$ and keratosis $0.41$), and most sets are \{nv, bkl\} or a pair with df or vasc, which matches known
+look-alikes. One of the twelve is a melanoma whose set \{nv, bkl\} does not contain melanoma; deferral, not the set, protects
+this patient.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/p3_deferred_examples.png}
+\caption{Deferred test images with their three highest probabilities and 90\% prediction sets.}
+\label{fig:deferred}
+\end{figure}
 
 \textbf{Is the model looking at the lesion?} Six pictures (Section~\ref{sec:approach1}) prove nothing in general,
 so we computed the share of Grad-CAM attention outside the central disc for \emph{every} test image
-(\texttt{border\_attention.json}, Figure~\ref{fig:border}). \todo{median for correct vs wrong images; share above the
-uniform reference 0.80; Mann--Whitney p. If errors look more at the border, shortcut learning (vignette, rulers) is a
-plausible cause of some errors; if not, it is not the main cause.}
+(\texttt{border\_attention.json}, Figure~\ref{fig:border}). The median share is the same for correct and wrong images ($0.596$ vs.\ $0.593$; Mann--Whitney $p=0.58$), well below the
+$0.80$ of a uniform map, so looking at the border does not explain most errors. The tail is different: $10.0\%$ of the wrong
+images (24 of 240) but only $1.8\%$ of the correct ones (23 of 1,272) lie above $0.80$, and the model is wrong on about half of
+these 47 images (exploratory Fisher test, $p<10^{-7}$). Attention outside the lesion is thus rare but a warning sign when it
+happens. The statistic uses the Grad-CAM of one ensemble member (seed 0).
 
 \begin{figure}[t]
 \centering
@@ -116,8 +159,7 @@ plausible cause of some errors; if not, it is not the main cause.}
 \label{fig:border}
 \end{figure}
 
-\textbf{Out-of-distribution images (stretch).} \todo{If run: AUROC of MSP / entropy / mutual information for
-separating clinical photos from dermoscopy; share of photos flagged or deferred. If not run: say so.}
+\textbf{Out-of-distribution images (stretch).} This optional experiment was not run, so we make no claim about clinical photographs or other unfamiliar images.
 
 \section{Limitations}
 \label{sec:limitations}
@@ -134,7 +176,9 @@ Coverage is marginal (over all images), not per class.
 (Vienna and Queensland) and mostly light skin types. We have no skin-type labels, so we cannot measure, and do not
 claim, performance on darker skin or other devices.
 \item \textbf{Leakage cannot be fully ruled out.} MedIMeta has no lesion IDs; Person~1 found no shared files or
-near-copies between splits, but different photographs of the same lesion would not be detected.
+near-copies between splits, but different photographs of the same lesion would not be detected. Such repeats also seem to
+exist \emph{within} the test set (Section~\ref{sec:errors}); images are then not fully independent, and our bootstrap
+intervals are somewhat too narrow.
 \item \textbf{Calibration is not a guarantee.} A calibrated 0.9 is right 90\% of the time \emph{on average over
 similar images}; it says nothing certain about one image, and calibration degrades under dataset shift
 \cite{ovadia2019trust}.
@@ -146,21 +190,26 @@ of prospective evaluation all rule out any clinical use.
 
 \section{Conclusion}
 \label{sec:conclusion}
-\todo{(1) The component that helped most (expected: fine-tuning for accuracy, B0 $\to$ B2b/B3; ensemble +
-temperature for calibration and AURC; the conformal malignancy flag for safety). (2) What it cost: false-alarm rate
-and coverage. (3) The honest answer to the difficult-case question. (4) One line on what we would do next.}
+Our final system, an ensemble of five fine-tuned ResNet-18 networks with one temperature and a three-way decision layer,
+doubles the balanced accuracy of the baseline on 1,512 unseen test images ($0.353$ to $0.706$) and cuts the AURC from $0.133$ to
+$0.038$. Each component has a distinct role: fine-tuning gives most of the accuracy, the ensemble adds accuracy and better
+ranking of errors, temperature scaling makes the probabilities honest, and the conformal malignancy flag gives safety, with
+$93.8\%$ of cancers referred. The cost is that $24.2\%$ of benign lesions are referred too. Difficult cases improved clearly,
+most of all the rare classes, but they are not solved: 17 of 307 cancers were cleared, several of them with high confidence. As
+next steps we suggest an ensemble of transformers, since a single DeiT-small came close to our ensemble, more data for the rare
+malignant classes, and a detector for unfamiliar images, because confidence alone cannot reveal a confident mistake.
 
 \section*{Contribution statement}
 \textbf{Person 1 (Zohaa Mahmood):} project set-up, data pipeline, leakage check, evaluation toolkit, baseline B0 and
-imbalance losses B1, Sections 1--3. \textbf{Person 2 (Moteba Rehman):} transfer learning B2a/B2b, the B3 recipe and
+imbalance losses B1, rebuilt baseline checkpoints, Sections 1--3. \textbf{Person 2 (Moteba Rehman):} transfer learning B2a/B2b, the B3 recipe and
 its controlled tuning, the five B3 models, DeiT comparison, Grad-CAM tool, Sections 4.1 and 5.
-\textbf{Person 3 (Abiha Khan):} checkpoint and logit verification (Step 0), temperature scaling, ensemble vs.\ MC
+\textbf{Person 3 (Abiha Khan):} checkpoint and logit verification (Step 0), one retraining of the
+DeiT model after its stored checkpoint failed that check, temperature scaling, ensemble vs.\ MC
 dropout, the decision layer with conformal malignancy flag and prediction sets, the single test-set evaluation with
 bootstrap intervals, the difficult-case and error analysis, Sections 4.2 and 6--9, report assembly.
-All three built the demo and slides together and can explain every part. \todo{check names and roles}
+All three built the demo and slides together and can explain every part. \todo{all three: check names, roles and the demo sentence}
 
 \section*{Use of AI tools}
-\todo{Each member states honestly which AI tools were used, for what (e.g.\ code drafting, debugging, explanations,
-wording), and that all code was run, checked and understood by the group. Person 3: an AI assistant (Claude) was used
-to review the handover, research the method choices, and draft code, tests and report text, which were then checked
-and run by Person 3.}
+Person 3 used an AI assistant (Claude) to review the handover, research the method choices, draft code, tests and report text,
+and interpret results. Person 3 ran the experiments and is responsible for the content.
+\todo{Persons 1 and 2: add your own statement. Person 3: edit the sentence above so that it describes exactly what you did.}

@@ -109,7 +109,7 @@ def fmt(vals, d=3):
 
 def write_tex(df, name, caption, label):
     os.makedirs("tables", exist_ok=True)
-    tex = df.to_latex(index=False, escape=False, column_format="l" + "r" * (df.shape[1] - 1))
+    tex = df.to_latex(index=False, escape=False, float_format="%.3f", column_format="l" + "r" * (df.shape[1] - 1))
     tex = tex.replace("\\begin{tabular}", "\\scriptsize\n\\begin{tabular}")
     open(f"tables/{name}.tex", "w").write(
         f"\\begin{{table*}}[t]\n\\centering\n\\caption{{{caption}}}\n\\label{{{label}}}\n{tex}\\end{{table*}}\n")
@@ -362,6 +362,7 @@ def difficult_cases(P):
               "have 44 and 35 test images (1 and 3 in validation).", "tab:perclass")
     tb = pd.DataFrame(tab)
     tb.columns = [c.replace("_", " ") for c in tb.columns]
+    tb["model"] = tb["model"].str.replace("_", "\\_")
     write_tex(tb.round(3), "p3_baseline_difficult",
               f"Baseline-difficult test images ({int(D.sum())} of {len(y)}) and the rest. B0 seeds 0--2 define the "
               "subset, so their score on it is low by construction; B0 seeds 3--4 are the fair baseline.",

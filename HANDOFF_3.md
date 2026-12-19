@@ -1,8 +1,12 @@
 # HANDOFF_3 — Person 3 → whole team
 
-Status: **code, tests, rules and report text done; Kaggle run pending** (MC dropout + test set need the GPU and the
-checkpoints). Fill the `\todo{}` marks in `report/sec6_to_9_person3.tex` from the files listed in section 4 after
-the run.
+Status: **done.** The test set was evaluated once on 19 Dec 2026. `configs/final_system.yaml` was committed before that
+(commit `eba5302`); the results are in commit `f05111c`.
+
+**Headline (1,512 test images), B0 -> final system:** accuracy 0.663 -> 0.841, balanced accuracy 0.353 -> 0.706, macro-F1
+0.360 -> 0.751, melanoma recall 0.452 -> 0.649, AURC 0.133 -> 0.038. The decision layer flags 288 of 307 cancers (93.8%),
+defers 2 and wrongly clears 17; 24.2% of benign lesions are false alarms. `verify_test_results.py` recomputes these numbers
+independently.
 
 ## 1. Step 0 (check of the handover) — done locally, finish on Kaggle
 
@@ -12,14 +16,13 @@ the run.
 | Same 193 labels, same order, in every run | yes |
 | Dropout p = 0.3 before the final Linear in every B2/B3/ViT config | yes |
 | B3 seeds 0, 1 = B3t_ce_aug seeds 0, 1 | byte-identical logits: the tuning runs were reused as ensemble members (fine, but report it: these two seeds also chose the loss) |
-| Checkpoints reproduce their saved logits | **run Part 1 of `notebooks/person3_kaggle.ipynb`** |
+| Checkpoints reproduce their saved logits | **24/24 PASS**. First check: 23/24; `B3_vit_seed0` failed (checkpoint and saved logits came from different runs), so it was retrained once, same recipe and seed, before the test. Both tables are in `results/p3_val/` |
 
 Things found in Person 2's package:
-- HANDOFF_2 still says `<ADD LINK BEFORE SENDING>` for the checkpoint dataset, and B0/B1 checkpoints are not in git.
-  The notebook restores missing B0/B1 checkpoints by retraining (accepted only if metrics match within 0.011);
-  missing B2/B3 checkpoints stop the notebook.
-- HANDOFF_2's DeiT numbers (acc 0.876, bal. acc 0.864, macro-F1 0.774) do not match `results.csv`
-  (0.871 / 0.796 / 0.808, best epoch 4): the ViT was re-run after the handoff was written. Use `results.csv`.
+- Checkpoints: B2/B3 are in the Kaggle dataset `moteba/p08-checkpoints`; Person 1 rebuilt B0/B1 and they are in git.
+  The `B3_vit_seed0.pt` in that Kaggle dataset is the OLD one; replace it with the retrained file.
+- HANDOFF_2's DeiT numbers (acc 0.876, bal. acc 0.864, macro-F1 0.774) did not match the row then in
+  `results.csv` (0.871 / 0.796 / 0.808). Both are superseded by the retrained run: 0.907 / 0.872 / 0.862, best epoch 10.
 
 ## 2. What Person 3 added
 
@@ -83,7 +86,6 @@ Show "Educational use only, not a diagnosis" on the demo.
 
 ## 6. Open
 
-- Run `notebooks/person3_kaggle.ipynb` (attach `medimeta-derm` + `p08-checkpoints`, GPU T4, Internet On).
-- Add `B0_indep_seed3/4.pt` (and any restored B0/B1) to the `p08-checkpoints` Kaggle dataset (zip made in the last cell).
-- Fill the `\todo{}` in the report, check names in the contribution statement, verify `references_person3.bib`.
+- Add `B0_indep_seed3/4.pt` and the new `B3_vit_seed0.pt` to the `p08-checkpoints` Kaggle dataset (zip made in the last cell).
+- Two `\todo{}` remain in the report (contribution statement, AI statement): all three members. Verify `references_person3.bib`.
 - Merge §1–9 in Overleaf, unify figure numbering, add both new `.bib` files.

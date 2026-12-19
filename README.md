@@ -16,7 +16,7 @@ not just high accuracy.
 |---|---|---|
 | Setup, data pipeline, leakage check, evaluation toolkit, B0, B1, report §1–3 | Person 1 (Zohaa) | done, see `HANDOFF_1.md` |
 | Transfer learning B2a/B2b, B3 recipe ×5, DeiT, Grad-CAM, report §4.1, §5 | Person 2 (Moteba) | done, see `HANDOFF_2.md` |
-| Step 0 check, calibration B4, ensemble vs MC dropout B5, decision layer B6 (conformal flag + prediction sets), final test, difficult-case + error analysis, report §4.2, §6–9 | Person 3 | code + validation done; Kaggle run pending, see `HANDOFF_3.md` |
+| Step 0 check, calibration B4, ensemble vs MC dropout B5, decision layer B6 (conformal flag + prediction sets), final test, difficult-case + error analysis, report §4.2, §6–9 | Person 3 | done, see `HANDOFF_3.md` |
 
 ## Results so far (validation, mean ± std over seeds 0–2)
 
