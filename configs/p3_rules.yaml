@@ -1,0 +1,53 @@
+# Person 3: every rule fixed BEFORE computing any B4/B5/B6 number.
+# person3_val.py reads this file; nothing in it may change after the first run.
+# Each rule has a short reason; full justification + references in report §4.2.
+
+data_for_all_choices: validation (193 images). The test set is used once, at the end.
+
+B4_temperature:
+  what: one temperature per B3 seed, minimising validation NLL (Guo et al. 2017)
+  search: bounded scalar search over log T, T in [0.05, 20]
+
+B5_uncertainty:
+  ensemble: mean of the softmax probabilities of B3 seeds 0-4, THEN one temperature
+            fitted on the averaged probabilities (pool-then-calibrate, Rahaman & Thiery 2021)
+  mc_dropout:
+    passes: 30                      # work division: 20-30
+    seed: 0                         # torch seed for the dropout masks
+    which_models: B3 seeds 0-4      # all five, reported as mean +- std (fair vs the ensemble)
+    calibration: average the 30 passes, then one temperature per seed (same procedure as ensemble)
+  method_choice:
+    primary: lower validation AURC, uncertainty = predictive entropy (work division)
+    tie: if |AURC difference| <= 0.005 -> lower validation NLL
+    second_tie: "ensemble (stronger evidence in the literature - Lakshminarayanan 2017, Ovadia 2019)"
+  score_choice:                     # which confidence score the abstention rule uses
+    candidates: [msp, entropy]
+    primary: lower validation AURC of the chosen method
+    tie: if |difference| <= 0.005 -> msp (Geifman & El-Yaniv 2017; Jaeger et al. 2023)
+
+B6_decision_layer:
+  order: "1 SUSPICIOUS (malignant score >= tau_mal or top class malignant) > 2 DEFER (confidence < tau_conf) > 3 AUTO"
+  abstention_target_coverage: 0.90   # defer the 10% least confident validation images
+  malignancy_flag:
+    score: P(mel) + P(bcc) + P(akiec), from the final calibrated probabilities
+    target_recall: 0.90
+    threshold: class-conditional split conformal, tau = k-th smallest malignant val score,
+               k = floor((n_malignant + 1) * 0.10)
+  conformal_sets:
+    primary: LAC (Sadinle et al. 2019), alpha = 0.10, finite-sample quantile ceil((n+1)(1-a))/n
+    secondary: APS non-randomised (Romano et al. 2020), reported only
+    empty_set: replaced by the top class
+
+final_test:
+  models: [B0 s0-2, B0_indep s3-4, B1_focal s0-2, B1_wce s0-2, B2a s0-2, B2a_mlp s0-2,
+           B2b s0-2, B3 s0-4, B3_vit s0, B4 (B3+T) s0-4, B5 ensemble, B5 MC dropout s0-4, B6 system]
+  seed_summary: mean +- std over seeds 0-2 for the ladder (as in the work division);
+                B3/B4/MC dropout also over 0-4
+  bootstrap: paired, 1000 resamples, seed 0, 95% percentile intervals
+  comparisons: [B0 vs B3, B3 vs final system, B0 vs final system]
+
+difficult_cases:
+  baseline_rule: B0 softmax averaged over seeds 0-2 misclassifies, or true-class margin < 0.2 (Person 1, unchanged)
+  independent_baseline: B0 seeds 3 and 4 (model_id B0_indep), NOT used to define the subset,
+                        so B0's score on the subset is not circular (Kriegeskorte et al. 2009)
+  uncertainty_subset: 10% least confident test images under the final system's score

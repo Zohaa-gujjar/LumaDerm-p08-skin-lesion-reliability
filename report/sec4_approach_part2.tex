@@ -1,0 +1,129 @@
+% =====================================================================
+% Section 4 (part 2): Proposed approach. Written by Person 3.
+% Needs: \usepackage{xcolor,booktabs,graphicx,amsmath}; bib: references_person3.bib
+% \todo{...} = a number that exists only after the Kaggle run (MC dropout / test).
+% Validation numbers for B4 and the ensemble below are final (computed from saved logits).
+% =====================================================================
+\providecommand{\todo}[1]{\textcolor{red}{[#1]}}
+
+\section{Proposed approach, part 2: dependable confidence and a decision layer}
+\label{sec:approach2}
+
+Part~1 produced a stronger classifier (B3). For P08 a strong classifier is not enough: the system must
+also know \emph{when} it is likely to be wrong, and must treat the dangerous mistake (calling a cancer
+benign) differently from the harmless ones. We therefore define reliability by four criteria and add one
+component for each:
+(i) \textbf{honest confidence}: a predicted probability of 0.8 should be right about 80\% of the time (B4);
+(ii) \textbf{useful uncertainty}: the least confident images should contain most of the errors (B5);
+(iii) \textbf{safe decisions}: at least 90\% of malignant lesions must be referred, with a stated false-alarm cost (B6);
+(iv) \textbf{honest ambiguity}: for an ambiguous image the system should name every plausible diagnosis, not one (conformal sets).
+All choices were made on the validation set with rules written down before any number was computed
+(\texttt{configs/p3\_rules.yaml}); the test set was opened once, at the end (Section~\ref{sec:results}).
+
+\subsection{B4: temperature scaling}
+A network's softmax output is not automatically a probability one can trust; modern networks are often
+over-confident \cite{guo2017calibration}. Temperature scaling divides all seven logits $z$ by one number $T$
+before the softmax, $p = \mathrm{softmax}(z/T)$, and chooses $T$ to minimise the negative log-likelihood
+(NLL) on the validation set. $T>1$ softens over-confident outputs, $T<1$ sharpens under-confident ones.
+Because every logit is divided by the same positive number, their order, and therefore the predicted class,
+cannot change: \textbf{accuracy, balanced accuracy, macro-F1 and every recall are identical before and after}
+(checked in code for every model). Only the confidence changes. One parameter fitted on 193 images is
+stable, unlike a per-class or matrix calibration that would need many more images.
+
+Interestingly, the two kinds of model need opposite corrections. The from-scratch baseline is
+\emph{under}-confident (Person~1; we measured $T=0.65$--$0.85$ for B0 and about $0.5$ for focal loss),
+whereas the fine-tuned B3 is \emph{over}-confident: $T = 1.94, 1.23, 1.73, 1.61, 1.54$ for seeds 0--4.
+On validation, temperature scaling lowered the mean ECE of B3 from $0.073$ to $0.050$ and the mean NLL
+from $0.511$ to $0.453$ (five seeds), with unchanged predictions
+(Figure~\ref{fig:rel_b4}). We report ECE with 15 equal-width bins \cite{naeini2015ece}, but because binned
+ECE is noisy and depends on the binning \cite{nixon2019measuring}, especially on 193 images, we also report
+the two proper scoring rules NLL and Brier score.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/p3_reliability_B3_vs_B4_seed0.png}
+\caption{Reliability diagram of B3 (seed 0) on validation before and after temperature scaling ($T=1.94$).
+Bars below the diagonal mean over-confidence; numbers are the images per bin.}
+\label{fig:rel_b4}
+\end{figure}
+
+\subsection{B5: uncertainty from a deep ensemble or MC dropout}
+Temperature scaling makes confidence honest \emph{on average}, but a single network has only one view of
+each image. We compared two standard ways of getting a second opinion, under the same rules.
+
+\textbf{Deep ensemble} \cite{lakshminarayanan2017ensembles}. The five B3 networks (seeds 0--4) differ in
+head initialisation, data order and augmentation. We average their softmax probabilities. Averaging tends to
+make an ensemble \emph{less} confident than its members, so calibrating each member first and then averaging
+can leave the ensemble under-confident; \cite{rahaman2021ensembles} show that the order matters and recommend
+\emph{pool, then calibrate}. We therefore fit one temperature on the averaged probabilities
+($p_{\text{ens}} = \mathrm{softmax}(\log \bar p / T)$). On validation the raw ensemble was already better
+calibrated than its average member (ECE $0.062$ vs.\ $0.073$; NLL $0.404$ vs.\ $0.511$), needed only $T=1.14$, and reached ECE $0.049$ and
+NLL $0.400$. It also raised melanoma recall to $0.857$ (members: $0.67$--$0.81$).
+
+\textbf{MC dropout} \cite{gal2016dropout}. Dropout is kept switched on at test time and 30 forward passes are
+averaged; the spread of the passes is the uncertainty. Our networks have one dropout layer ($p=0.3$), right
+before the final linear layer (kept by agreement since B2). Everything before it is deterministic, so we
+compute the 512-dimensional features once and repeat only dropout and the last layer 30 times. This is exactly
+the same computation, about 30 times faster (verified in a unit test against full-network passes). For a fair
+comparison with an ensemble of five networks, MC dropout is run on \emph{each} of the five B3 networks, each
+followed by its own temperature, and reported as mean $\pm$ std.
+
+\textbf{Uncertainty scores.} From the final probabilities we compute the maximum probability (MSP), the
+predictive entropy $-\sum_c p_c\log p_c$, and, from the members or passes, the mutual information
+$H(\bar p)-\overline{H(p_m)}$, which is zero when all members agree and measures their disagreement
+\cite{depeweg2018decomposition}.
+
+\textbf{How the method was chosen.} Uncertainty is judged by the risk--coverage curve: sort images from most to
+least confident, answer only the top fraction (coverage), and measure the error rate on those (risk). The area
+under this curve (AURC) is low when the errors sit among the least confident images; \cite{jaeger2023failure}
+recommend it as the main metric for failure detection because it rewards both accuracy and good ranking.
+Pre-registered rule: lower validation AURC (with entropy, as planned) wins; a difference $\le 0.005$ is a tie,
+decided by NLL, then in favour of the ensemble, which the literature supports more strongly, in particular under
+dataset shift \cite{ovadia2019trust}. Result: \todo{winner; AURC ensemble 0.032 vs MC dropout X; 95\% bootstrap
+CI of the difference [a, b]}. We expected the ensemble to win: one dropout layer at the very end can only
+perturb the last linear layer, whereas the ensemble members differ in all 11 million weights. We also note the
+limit of our ensemble: all five members start from the same ImageNet weights, which reduces their diversity.
+
+For the abstention score, MSP and entropy were compared on the chosen method by validation AURC; ties
+($\le 0.005$) go to MSP, the strongest simple baseline in large comparisons
+\cite{geifman2017selective,jaeger2023failure}. For the ensemble the two were tied (AURC $0.031$ vs $0.032$),
+so the system uses \textbf{MSP}.
+
+\subsection{B6: the decision layer}
+The final system gives one of three outputs, in this order of priority:
+\begin{enumerate}
+\item \textbf{Suspicious, refer}: if $P(\text{mel})+P(\text{bcc})+P(\text{akiec}) \ge \tau_{\text{mal}}$, or the top
+class is malignant. Safety comes first: a possible cancer is never hidden behind ``uncertain''.
+\item \textbf{Defer to doctor}: otherwise, if the confidence is below $\tau_{\text{conf}}$, chosen so that the 10\%
+least confident validation images are deferred (90\% coverage).
+\item \textbf{Automatic benign answer}: otherwise, the predicted benign class, with its prediction set.
+\end{enumerate}
+
+\textbf{Choosing $\tau_{\text{mal}}$ with a guarantee.} The plan was to choose $\tau_{\text{mal}}$ so that about
+90\% of malignant validation images are flagged. The validation set has only 44 malignant images, so the naive
+90th-percentile threshold depends on about four images and says nothing about new data. We instead use
+class-conditional split conformal prediction \cite{vovk2005algorithmic,sadinle2019lac}: sort the malignant
+scores of the $n=44$ validation cancers and set $\tau_{\text{mal}}$ to the $k$-th smallest, $k=\lfloor
+(n+1)\alpha\rfloor = \lfloor 45\cdot 0.1\rfloor = 4$. If a new cancer is exchangeable with the validation
+cancers, the probability that its score falls below $\tau_{\text{mal}}$ is at most $k/(n+1)=0.089$, so the
+\emph{expected} recall is at least 91\%. The guarantee is on average over validation sets, not for every one, and
+it holds only if validation and test come from the same distribution, which we test in
+Section~\ref{sec:results}. On validation: $\tau_{\text{mal}}=0.169$, 93.2\% of cancers flagged, 18.8\% of benign
+lesions flagged (the price of safety).
+
+\textbf{Prediction sets.} For ambiguous lesions (melanoma vs.\ nevus vs.\ benign keratosis are the classic
+confusion), one label hides the ambiguity. Split conformal prediction \cite{angelopoulos2023conformal} turns any
+calibrated classifier into \emph{sets} of diagnoses that contain the true one for at least 90\% of images
+($\alpha=0.1$), again under exchangeability. We use the LAC score $1-p_{y}$ of \cite{sadinle2019lac}, which gives
+the smallest average sets: a class enters the set if its probability is at least $1-\hat q$, with $\hat q$ the
+$\lceil(n+1)(1-\alpha)\rceil/n$ quantile of the validation scores. The set size is an easy-to-read difficulty
+signal: one diagnosis for a clear case, several for an ambiguous one. On validation, sets covered $90.7\%$ of
+images with a mean size of $1.20$. The adaptive APS score \cite{romano2020aps} (non-randomised) was also
+computed, as planned, but on our data it is very conservative (coverage $1.00$, mean size $3.61$), so it is only
+reported.
+
+\textbf{What the layer does on validation.} 93.2\% of cancers are flagged and 95.5\% reach a doctor (flagged or
+deferred); 63\% of all images receive an automatic benign answer, of which 95.1\% are correct. Only 1\% of images
+are \emph{deferred}: most uncertain images are mel/nv/bkl look-alikes with a large malignant probability, so the
+malignancy flag, which has priority, already refers them. The abstention rule therefore adds little on top of the
+flag, which is itself a result: in this task uncertainty and suspicion largely coincide.

@@ -15,8 +15,8 @@ not just high accuracy.
 | Part | Owner | Status |
 |---|---|---|
 | Setup, data pipeline, leakage check, evaluation toolkit, B0, B1, report §1–3 | Person 1 (Zohaa) | done, see `HANDOFF_1.md` |
-| Transfer learning B2a/B2b, B3 recipe, Grad-CAM, report §4.1, §5 | Person 2 | next |
-| Calibration B4, uncertainty B5, decision layer B6, final test, report §4.2, §6–9 | Person 3 | later |
+| Transfer learning B2a/B2b, B3 recipe ×5, DeiT, Grad-CAM, report §4.1, §5 | Person 2 (Moteba) | done, see `HANDOFF_2.md` |
+| Step 0 check, calibration B4, ensemble vs MC dropout B5, decision layer B6 (conformal flag + prediction sets), final test, difficult-case + error analysis, report §4.2, §6–9 | Person 3 | code + validation done; Kaggle run pending, see `HANDOFF_3.md` |
 
 ## Results so far (validation, mean ± std over seeds 0–2)
 
@@ -28,6 +28,14 @@ not just high accuracy.
 
 Full numbers: `results/results.csv` (one row per run). The test set has not been used.
 
+## Person 3: how to reproduce
+
+1. Locally (no GPU): `python tests/test_person3.py` (all tests) and `python person3_val.py --preview`.
+2. Kaggle: run `notebooks/person3_kaggle.ipynb` top to bottom (GPU T4; inputs `medimeta-derm` and `p08-checkpoints`).
+   It checks every checkpoint (Step 0), trains B0_indep, runs MC dropout, freezes `configs/final_system.yaml`,
+   commits it, then evaluates the test set once and builds every table and figure.
+3. All test numbers can be recomputed any time, without the GPU, by `final_analysis.run_all()` from `results/test/`.
+
 ## Repo layout
 
 | Path | What it holds |
@@ -37,6 +45,9 @@ Full numbers: `results/results.csv` (one row per run). The test set has not been
 | `train.py` | `run_experiment(config)`, losses (CE, weighted CE, focal) |
 | `evaluate.py` | metrics, calibration, risk–coverage, plots, `log_result` — all from saved logits |
 | `utils.py` | seeds, device, config saving, results.csv columns |
+| `reliability.py` | Person 3: calibration, uncertainty, conformal sets, decision layer, bootstrap |
+| `person3_val.py` / `person3_kaggle.py` / `final_analysis.py` | Person 3: validation stage, GPU stage + one-time test, test analysis |
+| `configs/p3_rules.yaml`, `configs/final_system.yaml` | Person 3's pre-registered rules; the frozen final system (demo reads it) |
 | `zohaa_assets.py` | builds the LaTeX tables + figures for the Overleaf report from saved results |
 | `classes.json` | fixed class order (0 mel, 1 nv, 2 bcc, 3 akiec, 4 bkl, 5 df, 6 vasc) |
 | `configs/` | `norm_stats.json` and one JSON config per run |
