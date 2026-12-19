@@ -17,7 +17,7 @@ component for each:
 (ii) \textbf{useful uncertainty}: the least confident images should contain most of the errors (B5);
 (iii) \textbf{safe decisions}: at least 90\% of malignant lesions must be referred, with a stated false-alarm cost (B6);
 (iv) \textbf{honest ambiguity}: for an ambiguous image the system should name every plausible diagnosis, not one (conformal sets).
-All choices were made on the validation set with rules written down before any number was computed
+All choices were made on the validation set with rules written down before the B4--B6 numbers were computed
 (\texttt{configs/p3\_rules.yaml}); the test set was opened once, at the end (Section~\ref{sec:results}).
 
 \subsection{B4: temperature scaling}
@@ -64,7 +64,7 @@ NLL $0.400$. It also raised melanoma recall to $0.857$ (members: $0.67$--$0.81$)
 averaged; the spread of the passes is the uncertainty. Our networks have one dropout layer ($p=0.3$), right
 before the final linear layer (kept by agreement since B2). Everything before it is deterministic, so we
 compute the 512-dimensional features once and repeat only dropout and the last layer 30 times. This is exactly
-the same computation, about 30 times faster (verified in a unit test against full-network passes). For a fair
+the same computation, but the backbone runs once instead of 30 times (verified in a unit test against full-network passes). For a fair
 comparison with an ensemble of five networks, MC dropout is run on \emph{each} of the five B3 networks, each
 followed by its own temperature, and reported as mean $\pm$ std.
 
@@ -80,7 +80,8 @@ recommend it as the main metric for failure detection because it rewards both ac
 Pre-registered rule: lower validation AURC (with entropy, as planned) wins; a difference $\le 0.005$ is a tie,
 decided by NLL, then in favour of the ensemble, which the literature supports more strongly, in particular under
 dataset shift \cite{ovadia2019trust}. Result: the ensemble won on the first criterion, with AURC $0.032$ against $0.039$ for MC dropout (mean of five networks; 95\% bootstrap CI of the difference $[0.003, 0.012]$), and also had the lower NLL ($0.400$ against $0.451$). We expected the ensemble to win: one dropout layer at the very end can only
-perturb the last linear layer, whereas the ensemble members differ in all 11 million weights. We also note the
+perturb the last linear layer, whereas the ensemble members differ in all 11 million weights. The
+comparison is between methods, not at equal cost: the ensemble needs five trained networks, MC dropout one. We also note the
 limit of our ensemble: all five members start from the same ImageNet weights, which reduces their diversity.
 
 For the abstention score, MSP and entropy were compared on the chosen method by validation AURC; ties

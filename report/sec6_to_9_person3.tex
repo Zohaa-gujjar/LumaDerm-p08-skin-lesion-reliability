@@ -41,7 +41,10 @@ of all models ($0.454$).
 \textbf{Risk and coverage.} The final system has the lowest AURC ($0.038$, against $0.054$ for B3, $0.053$ for MC dropout and $0.133$ for B0;
 Figure~\ref{fig:rc_test}), which confirms the validation choice of the ensemble. Answering only the most confident 90\% or 80\%
 of images raises its accuracy from $0.841$ to $0.885$ and $0.922$ (Table~\ref{tab:coverage}). MC dropout changes almost nothing
-compared with temperature scaling alone, as expected from a single dropout layer before the classifier.
+compared with temperature scaling alone, as expected from a single dropout layer before the classifier: its passes hardly
+disagree (mean mutual information $0.015$ against $0.098$ for the ensemble). Two exploratory checks made after the test run agree:
+adding MC dropout to all five networks changes nothing (AURC $0.038$), and ranking images by the ensemble's mutual
+information is worse than by the maximum probability (AURC $0.046$ against $0.038$).
 
 \begin{figure}[t]
 \centering
@@ -169,6 +172,9 @@ happens. The statistic uses the Grad-CAM of one ensemble member (seed 0).
 conformal quantile are protected by finite-sample guarantees, but those guarantees are in expectation and assume
 exchangeability. The same images were also used to pick each network's best epoch, so validation numbers are
 optimistic and calibration fitted on them may not transfer fully to test.
+\item \textbf{What the repository proves.} The commit history shows that all rules, temperatures and thresholds were fixed
+before the test set was opened. It cannot show that the rules came before the first validation results, because the rules
+file was uploaded after a first local run on the validation set; for that order we can only give our word.
 \item \textbf{Guarantees need exchangeability.} Validation and test come from the same challenge, but their class
 mixes differ (e.g.\ df 0.5\% vs.\ 2.9\%), and conformal coverage is known to degrade under label and input shift.
 Coverage is marginal (over all images), not per class.

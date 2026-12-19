@@ -48,3 +48,13 @@ b=np.load('results/p3_test/border_share.npy'); e=p!=y; hi=b>json.load(open('resu
 t=[[ (hi&e).sum(),(~hi&e).sum()],[(hi&~e).sum(),(~hi&~e).sum()]]; print('border table',t,'fisher',fisher_exact(t)); print('high-border err rate',e[hi].mean(),'others',e[~hi].mean(),'classes hi',np.bincount(y[hi],minlength=7),'err hi true',np.bincount(y[hi&e],minlength=7))
 print('cleared cancers conf',np.sort(f.max(1)[au&mal])[::-1].round(2))
 print('always-nv acc',(y==1).mean()); w=[L(f'B1_wce_seed{s}').argmax(1) for s in range(3)]
+
+# mutual information and MC dropout on top of the ensemble (exploratory)
+H = lambda q: -(q * np.log(np.clip(q, 1e-12, 1))).sum(-1)
+def aurc(conf, ok):
+    e = (~ok[np.argsort(-conf, kind='stable')]).astype(float); return (np.cumsum(e) / np.arange(1, len(e) + 1)).mean()
+Q = [np.load(f'results/test/B3_seed{s}_mcd.npy').astype(float) for s in range(5)]
+mi = H(m) - H(np.array(b3)).mean(0); okm = m.argmax(1) == y; a = np.mean([q.mean(0) for q in Q], 0)
+print('ensemble AURC msp %.4f, by mutual information %.4f' % (aurc(m.max(1), okm), aurc(-mi, okm)))
+print('mean MI: ensemble %.4f, MC dropout %.4f' % (mi.mean(), np.mean([(H(q.mean(0)) - H(q).mean(0)).mean() for q in Q])))
+print('MC dropout on all five networks: AURC %.4f' % aurc(a.max(1), a.argmax(1) == y))

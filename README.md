@@ -18,7 +18,19 @@ not just high accuracy.
 | Transfer learning B2a/B2b, B3 recipe ×5, DeiT, Grad-CAM, report §4.1, §5 | Person 2 (Moteba) | done, see `HANDOFF_2.md` |
 | Step 0 check, calibration B4, ensemble vs MC dropout B5, decision layer B6 (conformal flag + prediction sets), final test, difficult-case + error analysis, report §4.2, §6–9 | Person 3 | done, see `HANDOFF_3.md` |
 
-## Results so far (validation, mean ± std over seeds 0–2)
+## Final results (test set, 1,512 images, used once)
+
+| Model | Acc | Bal. acc | Macro-F1 | Rec. mel | ECE | AURC |
+|---|---|---|---|---|---|---|
+| B0 baseline CNN (3 seeds) | 0.663 | 0.353 | 0.360 | 0.452 | 0.031 | 0.133 |
+| B3 fine-tuned ResNet-18 + augmentation (5 seeds) | 0.810 | 0.666 | 0.698 | 0.646 | 0.066 | 0.054 |
+| DeiT-small (extra, 1 seed) | 0.829 | 0.678 | 0.722 | 0.649 | 0.102 | 0.045 |
+| **Final system: 5× B3 ensemble + temperature** | **0.841** | **0.706** | **0.751** | **0.649** | 0.033 | **0.038** |
+
+Decision layer: 288 of 307 cancers flagged (93.8%), 2 deferred, 17 wrongly cleared; 24.2% of benign lesions are
+false alarms. All models: `results/final_test_results.csv`. Independent check: `python verify_test_results.py`.
+
+## Baseline results (validation, mean ± std over seeds 0–2)
 
 | Model | Acc | Bal. acc | Macro-F1 | ECE | Rec. mel | Rec. bcc | Rec. akiec |
 |---|---|---|---|---|---|---|---|
@@ -26,7 +38,7 @@ not just high accuracy.
 | B1 focal loss (chosen) | 0.814 ± 0.005 | 0.490 ± 0.011 | 0.526 ± 0.007 | 0.210 ± 0.025 | 0.587 ± 0.055 | 0.822 ± 0.102 | 0.250 ± 0.000 |
 | B1 weighted CE | 0.606 ± 0.005 | 0.642 ± 0.061 | 0.444 ± 0.025 | 0.082 ± 0.012 | 0.540 ± 0.055 | 0.600 ± 0.200 | 0.500 ± 0.125 |
 
-Full numbers: `results/results.csv` (one row per run). The test set has not been used.
+Full numbers: `results/results.csv` (one row per run). These are validation numbers.
 
 ## Person 3: how to reproduce
 
