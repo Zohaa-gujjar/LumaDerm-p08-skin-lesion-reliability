@@ -1,0 +1,9 @@
+{
+  "uniform_reference": 0.8036504591506379,
+  "median_correct": 0.5955087542533875,
+  "median_wrong": 0.5925126373767853,
+  "share_above_uniform_correct": 0.018081761006289308,
+  "share_above_uniform_wrong": 0.1,
+  "mannwhitney_p": 0.5755662760022653,
+  "members_used": 1
+}

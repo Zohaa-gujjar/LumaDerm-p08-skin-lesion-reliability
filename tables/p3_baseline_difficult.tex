@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\centering
+\caption{Baseline-difficult test images (663 of 1512) and the rest. B0 seeds 0--2 define the subset, so their score on it is low by construction; B0 seeds 3--4 are the fair baseline.}
+\label{tab:difficult}
+\scriptsize
+\begin{tabular}{lrrrrrr}
+\toprule
+model & difficult acc & difficult bal acc & difficult mal recall & easy acc & easy bal acc & easy mal recall \\
+\midrule
+B0 seeds 0-2 (defines the subset: circular) & 0.234000 & 0.212000 & 0.431000 & 0.998000 & 0.963000 & 1.000000 \\
+B0_indep seeds 3-4 (fair baseline) & 0.238000 & 0.215000 & 0.346000 & 0.988000 & 0.966000 & 0.893000 \\
+B3 seeds 0-2 & 0.642000 & 0.607000 & 0.611000 & 0.947000 & 0.818000 & 0.836000 \\
+final system & 0.686000 & 0.661000 & 0.667000 & 0.962000 & 0.844000 & 0.869000 \\
+\bottomrule
+\end{tabular}
+\end{table*}

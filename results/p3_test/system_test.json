@@ -1,0 +1,60 @@
+{
+  "n": 1512,
+  "n_malignant": 307,
+  "malignant_caught": 0.9381107491856677,
+  "malignant_safe": 0.9446254071661238,
+  "malignant_auto_cleared": 0.05537459283387622,
+  "false_alarm_rate": 0.24232365145228216,
+  "suspicious_rate": 0.3835978835978836,
+  "deferral_rate": 0.013888888888888888,
+  "auto_rate": 0.6025132275132276,
+  "auto_acc": 0.9527991218441273,
+  "malignant_caught_ci": [
+    0.9117597038815526,
+    0.9638167802790107
+  ],
+  "malignant_safe_ci": [
+    0.9193534238822864,
+    0.968752433800623
+  ],
+  "malignant_auto_cleared_ci": [
+    0.031247566199376946,
+    0.08064657611771364
+  ],
+  "false_alarm_rate_ci": [
+    0.2178702693048086,
+    0.2672270695512247
+  ],
+  "deferral_rate_ci": [
+    0.007936507936507936,
+    0.01984126984126984
+  ],
+  "auto_rate_ci": [
+    0.5773809523809523,
+    0.6256613756613757
+  ],
+  "auto_acc_ci": [
+    0.9384266730456142,
+    0.9663677130044843
+  ],
+  "validation": {
+    "n": 193,
+    "n_malignant": 44,
+    "malignant_caught": 0.9318181818181818,
+    "malignant_safe": 0.9545454545454546,
+    "malignant_auto_cleared": 0.045454545454545456,
+    "false_alarm_rate": 0.18791946308724833,
+    "suspicious_rate": 0.35751295336787564,
+    "deferral_rate": 0.010362694300518135,
+    "auto_rate": 0.6321243523316062,
+    "auto_acc": 0.9508196721311475
+  },
+  "malignant_threshold_info": {
+    "n_malignant_val": 44,
+    "k": 4,
+    "alpha": 0.09999999999999998,
+    "guarantee": true,
+    "guaranteed_miss_rate_bound": 0.08888888888888889,
+    "val_recall": 0.9318181818181818
+  }
+}
