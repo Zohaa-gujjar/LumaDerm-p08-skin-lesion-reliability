@@ -1,15 +1,15 @@
 % =====================================================================
-% Section 4 (part 2): Proposed approach.
+% Section 4.2: Proposed approach, continued. Load right AFTER sec4_approach_part1.tex.
 % Needs: \usepackage{xcolor,booktabs,graphicx,amsmath}; bib: references_reliability.bib
 % \todo{...} = a number that exists only after the Kaggle run (MC dropout / test).
 % Validation numbers for B4 and the ensemble below are final (computed from saved logits).
 % =====================================================================
 \providecommand{\todo}[1]{\textcolor{red}{[#1]}}
 
-\section{Proposed approach, part 2: dependable confidence and a decision layer}
+\subsection{Dependable confidence and a decision layer}
 \label{sec:approach2}
 
-Part~1 produced a stronger classifier (B3). For P08 a strong classifier is not enough: the system must
+Section~\ref{sec:approach1} produced a stronger classifier (B3). For P08 a strong classifier is not enough: the system must
 also know \emph{when} it is likely to be wrong, and must treat the dangerous mistake (calling a cancer
 benign) differently from the harmless ones. We therefore define reliability by four criteria and add one
 component for each:
@@ -20,7 +20,7 @@ component for each:
 All choices were made on the validation set with rules written down before the B4--B6 numbers were computed
 (\texttt{configs/p3\_rules.yaml}); the test set was opened once, at the end (Section~\ref{sec:results}).
 
-\subsection{B4: temperature scaling}
+\subsubsection{B4: temperature scaling}
 A network's softmax output is not automatically a probability one can trust; modern networks are often
 over-confident \cite{guo2017calibration}. Temperature scaling divides all seven logits $z$ by one number $T$
 before the softmax, $p = \mathrm{softmax}(z/T)$, and chooses $T$ to minimise the negative log-likelihood
@@ -47,7 +47,7 @@ Bars below the diagonal mean over-confidence; numbers are the images per bin.}
 \label{fig:rel_b4}
 \end{figure}
 
-\subsection{B5: uncertainty from a deep ensemble or MC dropout}
+\subsubsection{B5: uncertainty from a deep ensemble or MC dropout}
 Temperature scaling makes confidence honest \emph{on average}, but a single network has only one view of
 each image. We compared two standard ways of getting a second opinion, under the same rules.
 
@@ -89,7 +89,7 @@ For the abstention score, MSP and entropy were compared on the chosen method by 
 \cite{geifman2017selective,jaeger2023failure}. For the ensemble the two were tied (AURC $0.031$ vs $0.032$),
 so the system uses \textbf{MSP}.
 
-\subsection{B6: the decision layer}
+\subsubsection{B6: the decision layer}
 The final system gives one of three outputs, in this order of priority:
 \begin{enumerate}
 \item \textbf{Suspicious, refer}: if $P(\text{mel})+P(\text{bcc})+P(\text{akiec}) \ge \tau_{\text{mal}}$, or the top
