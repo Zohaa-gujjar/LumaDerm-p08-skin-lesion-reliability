@@ -1,0 +1,67 @@
+created: '2026-12-19T14:33:49'
+rules_file: configs/p3_rules.yaml
+rules_sha256: 9dbaeeda9eef8f8c9324ee600296d5703e5cda78507b5533c66d094487f0ba86
+classes:
+- mel
+- nv
+- bcc
+- akiec
+- bkl
+- df
+- vasc
+malignant_classes:
+- 0
+- 2
+- 3
+model_name: resnet18_ft
+norm: imagenet
+method: ensemble
+members:
+- checkpoints/B3_seed0.pt
+- checkpoints/B3_seed1.pt
+- checkpoints/B3_seed2.pt
+- checkpoints/B3_seed3.pt
+- checkpoints/B3_seed4.pt
+temperature: 1.1383659025129336
+mc_dropout_passes: null
+b4_temperature_per_seed:
+  '0': 1.9397141629775876
+  '1': 1.2280755585297878
+  '2': 1.7290187525085718
+  '3': 1.6099884007533418
+  '4': 1.5444505626547
+ensemble_temperature: 1.1383659025129336
+mcd_temperature_per_seed:
+  '0': 1.8317456590154586
+  '1': 1.1720753016779075
+  '2': 1.63905969588502
+  '3': 1.5367775451416876
+  '4': 1.4804609377555582
+uncertainty_score: msp
+tau_conf: 0.5349440574645996
+target_coverage: 0.9
+tau_malignant: 0.16942457854747772
+malignant_target_recall: 0.9
+malignant_threshold_info:
+  n_malignant_val: 44
+  k: 4
+  alpha: 0.09999999999999998
+  guarantee: true
+  guaranteed_miss_rate_bound: 0.08888888888888889
+  val_recall: 0.9318181818181818
+conformal_alpha: 0.1
+conformal_q_lac: 0.7658407688140869
+conformal_q_aps: 0.9997971653938293
+decision_order: suspicious > defer > auto
+validation_system_metrics:
+  n: 193
+  n_malignant: 44
+  malignant_caught: 0.9318181818181818
+  malignant_safe: 0.9545454545454546
+  malignant_auto_cleared: 0.045454545454545456
+  false_alarm_rate: 0.18791946308724833
+  suspicious_rate: 0.35751295336787564
+  deferral_rate: 0.010362694300518135
+  auto_rate: 0.6321243523316062
+  auto_acc: 0.9508196721311475
+gradcam_layer: layer4 (gradcam.gradcam default)

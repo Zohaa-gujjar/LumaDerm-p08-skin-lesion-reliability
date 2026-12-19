@@ -14,7 +14,7 @@
   "norm": "imagenet",
   "num_workers": 4,
   "amp": true,
-  "data_root": "/kaggle/input/datasets/moteba/derm-zip/derm",
+  "data_root": "/kaggle/input/datasets/zohaamahmood/medimeta-derm/derm",
   "notes": "",
   "pretrained": true,
   "optimizer": "adamw",
@@ -31,7 +31,7 @@
   "n_parameters": 21668359,
   "n_parameters_total": 21668359,
   "device": "cuda",
-  "best_epoch": 4,
-  "epochs_run": 10,
-  "train_minutes": 5.7
+  "best_epoch": 10,
+  "epochs_run": 16,
+  "train_minutes": 9.6
 }

@@ -1,0 +1,1 @@
+Retrained once by Person 3 before the test set was opened, because the original checkpoint did not reproduce its saved validation logits (Step 0). Same recipe and seed.

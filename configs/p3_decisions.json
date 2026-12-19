@@ -1,0 +1,27 @@
+[
+  {
+    "decision": "B5 uncertainty method",
+    "rule": "lower val AURC (entropy); tie <= 0.005 -> lower val NLL; second tie -> ensemble",
+    "ensemble": {
+      "aurc_entropy": 0.03206985788211515,
+      "nll": 0.40000584721565247
+    },
+    "mc_dropout_mean_of_5": {
+      "aurc_entropy": 0.0392148898833806,
+      "nll": 0.4508001478041944
+    },
+    "winner": "ensemble",
+    "decided_by": "AURC",
+    "aurc_diff_mcd_minus_ens_95ci": [
+      0.0027620848511977804,
+      0.012083663392394818
+    ]
+  },
+  {
+    "decision": "abstention score",
+    "aurc_msp": 0.03060408052165125,
+    "aurc_entropy": 0.03206985788211515,
+    "winner": "msp",
+    "decided_by": "tie -> msp"
+  }
+]

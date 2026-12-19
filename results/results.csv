@@ -30,4 +30,17 @@ B3,B3 final: resnet18_ft + augmentation + cross-entropy,1,0.829,0.7512,0.6791,0.
 B3,B3 final: resnet18_ft + augmentation + cross-entropy,2,0.8705,0.8303,0.7723,0.084,0.4403,0.2012,0.7619,0.9333,0.5,best epoch 13/18 (ran 18).
 B3,B3 final: resnet18_ft + augmentation + cross-entropy,3,0.8342,0.8078,0.7296,0.0624,0.5434,0.2617,0.7619,0.8667,0.375,best epoch 7/18 (ran 13).
 B3,B3 final: resnet18_ft + augmentation + cross-entropy,4,0.8238,0.7677,0.7153,0.0698,0.5525,0.2542,0.8095,0.8667,0.25,best epoch 6/18 (ran 12).
-B3_vit,DeiT-small (timm) fine-tuned with the B3 recipe [extra comparison],0,0.8705,0.7964,0.8082,0.0548,0.3362,0.1768,0.5714,0.9333,0.375,best epoch 4/18 (ran 10).
+B3_vit,DeiT-small (timm) fine-tuned with the B3 recipe [extra comparison],0,0.9067,0.8716,0.8615,0.077,0.4358,0.1833,0.9524,0.8,0.625,best epoch 10/18 (ran 16).
+B0_indep,"baseline CNN, plain CE (independent copy, difficult-case analysis)",3,0.7824,0.4484,0.4937,0.1048,0.6428,0.317,0.3333,0.6667,0.375,best epoch 19/20 (ran 20).
+B0_indep,"baseline CNN, plain CE (independent copy, difficult-case analysis)",4,0.7824,0.4703,0.4979,0.1168,0.701,0.3378,0.4286,0.6667,0.375,best epoch 17/20 (ran 20).
+B4,B3 + temperature scaling (T fitted on val NLL),0,0.8497,0.8146,0.7463,0.0361,0.4196,0.2164,0.8095,0.8,0.5,T=1.9397
+B4,B3 + temperature scaling (T fitted on val NLL),1,0.829,0.7512,0.6791,0.0397,0.479,0.2466,0.6667,0.7333,0.25,T=1.2281
+B4,B3 + temperature scaling (T fitted on val NLL),2,0.8705,0.8303,0.7723,0.0627,0.3771,0.1968,0.7619,0.9333,0.5,T=1.7290
+B4,B3 + temperature scaling (T fitted on val NLL),3,0.8342,0.8078,0.7296,0.0607,0.4869,0.2536,0.7619,0.8667,0.375,T=1.6100
+B4,B3 + temperature scaling (T fitted on val NLL),4,0.8238,0.7677,0.7153,0.0509,0.5014,0.25,0.8095,0.8667,0.25,T=1.5445
+B5_ens,deep ensemble of B3 seeds 0-4 + temperature,0,0.8549,0.791,0.7233,0.0493,0.4,0.2065,0.8571,0.8667,0.25,T=1.1384; 'seed 0' = the one ensemble
+B5_mcd,MC dropout (30 passes) on B3 + temperature,0,0.8497,0.8229,0.7566,0.069,0.4171,0.2149,0.8095,0.8667,0.5,T=1.8317
+B5_mcd,MC dropout (30 passes) on B3 + temperature,1,0.8238,0.7501,0.6767,0.0504,0.474,0.2454,0.6667,0.7333,0.25,T=1.1721
+B5_mcd,MC dropout (30 passes) on B3 + temperature,2,0.8653,0.8154,0.7489,0.0499,0.3756,0.1962,0.7619,0.8667,0.5,T=1.6391
+B5_mcd,MC dropout (30 passes) on B3 + temperature,3,0.8394,0.8146,0.7353,0.073,0.4853,0.2533,0.8095,0.8667,0.375,T=1.5368
+B5_mcd,MC dropout (30 passes) on B3 + temperature,4,0.829,0.7689,0.7178,0.0357,0.5021,0.251,0.8095,0.8667,0.25,T=1.4805
