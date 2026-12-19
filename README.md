@@ -10,13 +10,15 @@ not just high accuracy.
 
 **Educational use only. Not for clinical diagnosis.**
 
-## Status
+## Project parts
 
-| Part | Owner | Status |
+| Part | Report | Notes |
 |---|---|---|
-| Setup, data pipeline, leakage check, evaluation toolkit, B0, B1, report §1–3 | Person 1 (Zohaa) | done, see `HANDOFF_1.md` |
-| Transfer learning B2a/B2b, B3 recipe ×5, DeiT, Grad-CAM, report §4.1, §5 | Person 2 (Moteba) | done, see `HANDOFF_2.md` |
-| Step 0 check, calibration B4, ensemble vs MC dropout B5, decision layer B6 (conformal flag + prediction sets), final test, difficult-case + error analysis, report §4.2, §6–9 | Person 3 | done, see `HANDOFF_3.md` |
+| Data pipeline, leakage check, evaluation toolkit, baseline (B0), imbalance losses (B1) | §1–3 | `docs/baseline_notes.md` |
+| Transfer learning (B2), final recipe (B3), DeiT comparison, Grad-CAM | §4.1, §5 | `docs/transfer_learning_notes.md` |
+| Calibration (B4), ensemble vs MC dropout (B5), decision layer (B6), final test, error analysis | §4.2, §6–9 | `docs/reliability_notes.md` |
+
+Who did what is in the report's contribution statement.
 
 ## Final results (test set, 1,512 images, used once)
 
@@ -40,51 +42,62 @@ false alarms. All models: `results/final_test_results.csv`. Independent check: `
 
 Full numbers: `results/results.csv` (one row per run). These are validation numbers.
 
-## Person 3: how to reproduce
+## How to reproduce the reliability results
 
-1. Locally (no GPU): `python tests/test_person3.py` (all tests) and `python person3_val.py --preview`.
-2. Kaggle: run `notebooks/person3_kaggle.ipynb` top to bottom (GPU T4; inputs `medimeta-derm` and `p08-checkpoints`).
+1. Locally (no GPU): `python tests/test_reliability_pipeline.py` (all tests) and `python calibration_and_decision.py --preview`.
+2. Kaggle: run `notebooks/reliability_and_final_test.ipynb` top to bottom (GPU T4; inputs `medimeta-derm` and `p08-checkpoints`).
    It checks every checkpoint (Step 0), trains B0_indep, runs MC dropout, freezes `configs/final_system.yaml`,
    commits it, then evaluates the test set once and builds every table and figure.
-   The actual run, with all outputs, is `notebooks/person3_kaggle_executed.ipynb`.
+   The actual run, with all outputs, is `notebooks/reliability_and_final_test_executed.ipynb`.
 3. All test numbers can be recomputed any time, without the GPU, by `final_analysis.run_all()` from `results/test/`.
 
 ## Repo layout
 
 | Path | What it holds |
 |---|---|
-| `data.py` | official splits, in-memory loading, transforms, DataLoaders, data figures, leakage check |
-| `models.py` | the baseline CNN (`build_model` for new models) |
-| `train.py` | `run_experiment(config)`, losses (CE, weighted CE, focal) |
-| `evaluate.py` | metrics, calibration, risk–coverage, plots, `log_result` — all from saved logits |
+| `data.py` | official splits, loading, transforms, DataLoaders, data figures, leakage check |
+| `models.py` | baseline CNN, pretrained ResNet-18 and DeiT-small |
+| `train.py` | `run_experiment(config)`, losses, optimizers, schedules |
+| `evaluate.py` | metrics, calibration, risk–coverage, plots, `log_result`, all from saved logits |
 | `utils.py` | seeds, device, config saving, results.csv columns |
-| `reliability.py` | Person 3: calibration, uncertainty, conformal sets, decision layer, bootstrap |
-| `person3_val.py` / `person3_kaggle.py` / `final_analysis.py` | Person 3: validation stage, GPU stage + one-time test, test analysis |
-| `configs/p3_rules.yaml`, `configs/final_system.yaml` | Person 3's pre-registered rules; the frozen final system (demo reads it) |
-| `zohaa_assets.py` | builds the LaTeX tables + figures for the Overleaf report from saved results |
-| `classes.json` | fixed class order (0 mel, 1 nv, 2 bcc, 3 akiec, 4 bkl, 5 df, 6 vasc) |
-| `configs/` | `norm_stats.json` and one JSON config per run |
+| `gradcam.py` | Grad-CAM heatmaps and the border-attention measure |
+| `transfer_experiments.py` | every B2, B3 and DeiT training run, with the selection rules |
+| `reliability.py` | calibration, uncertainty, conformal sets, decision layer, bootstrap |
+| `calibration_and_decision.py` | validation stage: B4, B5, B6; writes `configs/final_system.yaml` |
+| `gpu_evaluation.py` | checkpoint check, MC dropout, the one-time test run, Grad-CAM error analysis |
+| `final_analysis.py` | every test number, table and figure from the saved test outputs |
+| `verify_test_results.py` | independent re-computation of the headline results |
+| `make_ablation_tables.py`, `make_report_assets.py` | LaTeX tables and figures for the report |
+| `tests/` | tests for models, training, experiment logic and the reliability pipeline |
+| `notebooks/` | `baseline_reproduction`, `rebuild_baseline_checkpoints`, `transfer_learning`, `reliability_and_final_test` (clean) and `..._executed` (the real run with outputs) |
+| `configs/` | one JSON per run, `norm_stats.json`, `B3_final.yaml`, the decision logs, `p3_rules.yaml` (rules fixed in advance) and `final_system.yaml` (the frozen final system) |
 | `checkpoints/` | `.pt` weights (small baseline ones in git, big ones in a Kaggle dataset) |
-| `results/` | `results.csv`, `class_counts.csv`, leakage files, one folder per run (`val_logits.npy`, `labels.npy`, `history.csv`, plots) |
-| `figures/` | data figures used in the report |
-| `notebooks/zohaa_person1.ipynb` | reproduces Person 1's work in a throwaway copy |
+| `results/` | `results.csv`, one folder per run, `validation/`, `test/` (raw test outputs), `test_analysis/` |
+| `figures/`, `tables/`, `report/` | figures, LaTeX tables and text of the report |
+| `docs/` | detailed notes for each part |
+| `classes.json` | fixed class order (0 mel, 1 nv, 2 bcc, 3 akiec, 4 bkl, 5 df, 6 vasc) |
 
-## Rules we all follow
+**File names in older records.** The files were renamed by function after the final test. The executed notebook and older
+commits use the old names: `person2_experiments.py` is now `transfer_experiments.py`, `person3_val.py` is
+`calibration_and_decision.py`, `person3_kaggle.py` is `gpu_evaluation.py`, `results/p3_val` is `results/validation` and
+`results/p3_test` is `results/test_analysis`. `configs/p3_rules.yaml` and `configs/final_system.yaml` are unchanged on purpose:
+their SHA-256 fingerprints were recorded at the time of the test run.
 
-1. The test set is not touched until Person 3's final step (`get_loaders(include_test=False)` by default).
+## Project rules
+
+1. The test set is not touched until the final evaluation (`get_loaders(include_test=False)` by default).
 2. Every trained model saves its checkpoint, `val_logits.npy`, its config and one row in `results/results.csv`.
 3. Seeds 0, 1, 2 (plus 3, 4 for the ensemble).
 4. Class order is fixed in `classes.json`.
-5. Each handover ends with a `HANDOFF_X.md`.
-6. Never re-run experiments in your working copy just to check them (results.csv would get duplicate rows) — use the reproduction notebook.
+5. Never re-run experiments in your working copy just to check them (results.csv would get duplicate rows) — use the reproduction notebook.
 
 ## How to run (Kaggle)
 
 **Setup (once):** Kaggle notebook with Accelerator **GPU T4 x1**, Internet **On**; Add Input → the
 `medimeta-derm` dataset (MedIMeta `derm.zip` from Zenodo, DOI 10.5281/zenodo.7884735);
-Add-ons → Secrets → `GITHUB_TOKEN` (fine-grained token, this repo only) if the repo is private.
+Add-ons → Secrets → `GITHUB_TOKEN` only if you need to push. Never put a token in a clone URL: it is saved in `.git/config`.
 
-**Reproduce Person 1's results (safe, never pushes):** import `notebooks/zohaa_person1.ipynb`
+**Reproduce the baseline results (safe, never pushes):** import `notebooks/baseline_reproduction.ipynb`
 into a new Kaggle notebook, set `GITHUB_USER` in the first cell, then Run All.
 `MODE = "check"` rebuilds the data files, runs the toolkit self-test and trains B0 seed 0 (~10 min);
 `MODE = "full"` trains all 9 B0/B1 runs (~40 min). It compares the new numbers with the official
@@ -92,18 +105,16 @@ into a new Kaggle notebook, set `GITHUB_USER` in the first cell, then Run All.
 
 **Working on the project (your own working copy):**
 ```python
-from kaggle_secrets import UserSecretsClient
-token = UserSecretsClient().get_secret("GITHUB_TOKEN")
-!git clone https://{token}@github.com/<owner>/p08-skin-lesion-reliability.git
-%cd p08-skin-lesion-reliability
+!git clone https://github.com/Zohaa-gujjar/LumaDerm-p08-skin-lesion-reliability.git
+%cd LumaDerm-p08-skin-lesion-reliability
 !pip install -q -r requirements.txt
 import train
 train.run_experiment({"model_id": "B0", "seed": 0, "description": "baseline CNN, plain CE"})
 ```
 
-**Report:** the report is written on Overleaf, not in this repo. `python zohaa_assets.py`
+**Report:** the report is written on Overleaf, not in this repo. `python make_report_assets.py`
 regenerates its tables and figures from our saved results into `overleaf_assets/` (ignored by git)
-and zips them as `zohaa_overleaf_assets.zip` for upload to the Overleaf project's `tables/` and
+and zips them as `overleaf_report_assets.zip` for upload to the Overleaf project's `tables/` and
 `figures/` folders.
 
 ## Reproducibility notes

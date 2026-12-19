@@ -1,6 +1,6 @@
 """
 final_analysis.py
-Person 3, Steps 4-5: every test-set number, table and figure, computed from
+Every test-set number, table and figure, computed from
 the SAVED test logits (results/test/*.npy) and the FROZEN
 configs/final_system.yaml. No GPU, no model, no decision is made here, so it
 can be re-run as often as needed without "using the test set again".
@@ -10,9 +10,9 @@ can be re-run as often as needed without "using the test set again".
 
 Outputs
   results/final_test_results.csv       main table, one row per model (mean, std over seeds)
-  results/p3_test/*.csv / *.json       per-seed rows, bootstrap, system, conformal, difficult cases
-  tables/p3_*.tex                      LaTeX tables for the report
-  figures/p3_*_test.png                confusion matrices, risk-coverage, set sizes, difficult cases
+  results/test_analysis/*.csv / *.json       per-seed rows, bootstrap, system, conformal, difficult cases
+  tables/*.tex                      LaTeX tables for the report
+  figures/*_test.png                confusion matrices, risk-coverage, set sizes, difficult cases
 """
 
 import json
@@ -26,7 +26,7 @@ import evaluate as ev
 import reliability as rl
 
 TEST_DIR = "results/test"
-OUT = "results/p3_test"
+OUT = "results/test_analysis"
 FINAL = "configs/final_system.yaml"
 NAMES = ev.SHORT_NAMES
 
@@ -143,7 +143,7 @@ def main_table(P):
     df = pd.DataFrame(rows)
     df.to_csv("results/final_test_results.csv", index=False)
     pd.DataFrame(seed_rows).to_csv(os.path.join(OUT, "test_per_seed.csv"), index=False)
-    write_tex(pd.DataFrame(tex_rows), "p3_test_main",
+    write_tex(pd.DataFrame(tex_rows), "test_main",
               "Test set (1,512 images), mean $\\pm$ std over seeds. Thresholds and temperatures were fixed on "
               "validation before the test set was opened. AURC uses the maximum probability as confidence.",
               "tab:test_main")
@@ -171,7 +171,7 @@ def bootstrap_tables(P):
                         "A": tex.A.map("{:.3f}".format), "B": tex.B.map("{:.3f}".format),
                         "B$-$A [95\\% CI]": [f"{d:+.3f} [{lo:+.3f}, {hi:+.3f}]" for d, lo, hi in
                                              zip(tex.B_minus_A, tex.diff_ci_low, tex.diff_ci_high)]})
-    write_tex(tex, "p3_bootstrap", "Paired bootstrap on the test set (1,000 resamples). A CI that excludes 0 "
+    write_tex(tex, "bootstrap", "Paired bootstrap on the test set (1,000 resamples). A CI that excludes 0 "
               "is a difference larger than resampling noise. For ECE, NLL, AURC and malignant$\\to$benign, "
               "lower is better.", "tab:bootstrap")
     return df
@@ -196,7 +196,7 @@ def confusion_figure(P):
             for j in range(7):
                 ax.text(j, i, f"{cm[i, j]:.2f}", ha="center", va="center", fontsize=7,
                         color="white" if cm[i, j] > 0.5 else "black")
-    fig.tight_layout(); fig.savefig("figures/p3_confusion_B0_vs_final_test.png", dpi=200); plt.close(fig)
+    fig.tight_layout(); fig.savefig("figures/confusion_B0_vs_final_test.png", dpi=200); plt.close(fig)
 
 
 # ------------------------------------------------------- decision layer
@@ -236,9 +236,9 @@ def decision_layer(P):
     piv.columns = [f"{a} @{int(c * 100)}%" for a, c in piv.columns]
     t = piv.reset_index().round(3)
     t.columns = [c.replace("_", " ").replace("%", "\\%") for c in t.columns]
-    write_tex(t, "p3_coverage", "Test accuracy and malignant recall when only the most confident 100/90/80\\% "
+    write_tex(t, "coverage", "Test accuracy and malignant recall when only the most confident 100/90/80\\% "
               "are answered. Strict = caught by the model; safe = caught or deferred to a doctor.", "tab:coverage")
-    rl.plot_risk_coverage_scores(curves, y, "figures/p3_risk_coverage_test.png",
+    rl.plot_risk_coverage_scores(curves, y, "figures/risk_coverage_test.png",
                                  f"Risk-coverage, test set (confidence = {kind})", kind)
     return sysm
 
@@ -265,7 +265,7 @@ def conformal(P):
     ax.set_xlabel("size of the 90% prediction set (number of possible diagnoses)")
     ax.set_ylabel("test images")
     ax.set_title(f"Conformal sets (LAC): coverage {res['LAC']['coverage']:.3f}", fontsize=9)
-    fig.tight_layout(); fig.savefig("figures/p3_conformal_set_sizes_test.png", dpi=200); plt.close(fig)
+    fig.tight_layout(); fig.savefig("figures/conformal_set_sizes_test.png", dpi=200); plt.close(fig)
     return res
 
 
@@ -358,12 +358,12 @@ def difficult_cases(P):
                        "Final": f"{r['final']:.3f}",
                        "Final$-$B0 [95\\% CI]": f"{r['final_minus_B0']:+.3f} [{r['diff_ci'][0]:+.3f}, {r['diff_ci'][1]:+.3f}]"}
                       for r in rows])
-    write_tex(t, "p3_per_class", "Per-class test recall (B0 and B3: mean of seeds 0--2). Rare classes df and vasc "
+    write_tex(t, "per_class", "Per-class test recall (B0 and B3: mean of seeds 0--2). Rare classes df and vasc "
               "have 44 and 35 test images (1 and 3 in validation).", "tab:perclass")
     tb = pd.DataFrame(tab)
     tb.columns = [c.replace("_", " ") for c in tb.columns]
     tb["model"] = tb["model"].str.replace("_", "\\_")
-    write_tex(tb.round(3), "p3_baseline_difficult",
+    write_tex(tb.round(3), "baseline_difficult",
               f"Baseline-difficult test images ({int(D.sum())} of {len(y)}) and the rest. B0 seeds 0--2 define the "
               "subset, so their score on it is low by construction; B0 seeds 3--4 are the fair baseline.",
               "tab:difficult")

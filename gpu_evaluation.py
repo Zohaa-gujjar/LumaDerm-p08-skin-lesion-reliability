@@ -1,19 +1,19 @@
 """
-person3_kaggle.py
-The GPU parts of Person 3's work. Run from notebooks/person3_kaggle.ipynb.
+gpu_evaluation.py
+The GPU parts of the reliability work. Run from notebooks/reliability_and_final_test.ipynb.
 
-    import person3_kaggle as p3
-    root = p3.find_data_root();  p3.collect_checkpoints()
-    p3.step0_checkpoints(root)          # Step 0: every checkpoint reproduces its saved val logits
-    p3.restore_checkpoint("B0_seed0", root)   # only if a checkpoint is missing
-    p3.train_b0_indep(root)             # B0 seeds 3, 4: independent baseline (difficult-case analysis)
-    p3.stage_mcd_val(root)              # MC dropout on validation -> then run person3_val.py
-    p3.final_test(root)                 # ONCE: test logits of every model (after final_system.yaml is committed)
-    p3.error_analysis(root)             # Grad-CAM of confident errors, deferred images, border attention
-    p3.ood_check(ood_root)              # stretch: clinical photos, does uncertainty go up?
+    import gpu_evaluation as gpu
+    root = gpu.find_data_root();  gpu.collect_checkpoints()
+    gpu.step0_checkpoints(root)          # Step 0: every checkpoint reproduces its saved val logits
+    gpu.restore_checkpoint("B0_seed0", root)   # only if a checkpoint is missing
+    gpu.train_b0_indep(root)             # B0 seeds 3, 4: independent baseline (difficult-case analysis)
+    gpu.stage_mcd_val(root)              # MC dropout on validation -> then run calibration_and_decision.py
+    gpu.final_test(root)                 # ONCE: test logits of every model (after final_system.yaml is committed)
+    gpu.error_analysis(root)             # Grad-CAM of confident errors, deferred images, border attention
+    gpu.ood_check(ood_root)              # stretch: clinical photos, does uncertainty go up?
 
 Nothing here makes a choice: all choices are made on validation by
-person3_val.py using configs/p3_rules.yaml.
+calibration_and_decision.py using configs/p3_rules.yaml.
 """
 
 import datetime
@@ -41,7 +41,7 @@ TEST_DIR = "results/test"
 DONE = os.path.join(TEST_DIR, "DONE.json")
 FINAL = "configs/final_system.yaml"
 MCD_PASSES, MCD_SEED = 30, 0
-NUM_WORKERS = int(os.environ.get("P3_NUM_WORKERS", 2))
+NUM_WORKERS = int(os.environ.get("EVAL_NUM_WORKERS", 2))
 
 # every model that gets a test row (run name = <model_id>_seed<seed>)
 TEST_RUNS = ([f"B0_seed{s}" for s in (0, 1, 2)] + [f"B0_indep_seed{s}" for s in (3, 4)] +
@@ -116,8 +116,8 @@ def predict_run(run, root, split, dev=None):
 # ---------------------------------------------------------------- Step 0
 
 def step0_checkpoints(root, runs=None, tol_logit=1e-3):
-    """Step 0 of Person 3: load every checkpoint, predict the validation set
-    again and compare with the val_logits.npy that Persons 1/2 saved.
+    """Step 0: load every checkpoint, predict the validation set
+    again and compare with the val_logits.npy saved during training.
 
     PASS for a run = all 193 predictions identical AND the largest logit
     difference < tol_logit (GPU floating-point noise only). A checkpoint that
@@ -142,8 +142,8 @@ def step0_checkpoints(root, runs=None, tol_logit=1e-3):
                      "argmax_agreement": agree, "max_abs_logit_diff": maxdiff,
                      "max_metric_diff": d_metric})
     df = pd.DataFrame(rows)
-    os.makedirs("results/p3_val", exist_ok=True)
-    df.to_csv("results/p3_val/step0_checkpoints.csv", index=False)
+    os.makedirs("results/validation", exist_ok=True)
+    df.to_csv("results/validation/step0_checkpoints.csv", index=False)
     print(df.to_string(index=False))
     print("STEP 0:", "PASSED" if (df["status"] == "PASS").all() else
           "NOT PASSED: fix FAIL / MISSING rows before going on (restore_checkpoint for B0/B1)")
@@ -156,7 +156,7 @@ def restore_checkpoint(run, root, tol=0.011):
     Training runs in a temporary folder, so results.csv, configs/ and the
     official val_logits.npy are NOT touched. The new checkpoint is accepted
     only if its validation metrics match the official row within `tol`
-    (about two images; same tolerance Person 2 used for her Step 0).
+    (about two images; same tolerance as in transfer_experiments.step0_compare).
     Only meant for the small B0/B1 models (about 4 minutes each).
     """
     cfg = run_config(run)
@@ -179,10 +179,10 @@ def restore_checkpoint(run, root, tol=0.011):
     ok = max(diffs.values()) <= tol
     print(f"[restore {run}] metric differences vs official row: "
           f"{ {k: round(v, 4) for k, v in diffs.items()} } -> {'ACCEPTED' if ok else 'REJECTED'}")
-    os.makedirs("results/p3_val", exist_ok=True)
+    os.makedirs("results/validation", exist_ok=True)
     if ok:
         shutil.copy(os.path.join(tmp, "checkpoints", f"{run}.pt"), f"checkpoints/{run}.pt")
-        with open("results/p3_val/restored_checkpoints.txt", "a") as f:
+        with open("results/validation/restored_checkpoints.txt", "a") as f:
             f.write(f"{run}: retrained {datetime.date.today()}, max metric diff {max(diffs.values()):.4f}\n")
     shutil.rmtree(tmp, ignore_errors=True)
     return ok
@@ -197,10 +197,10 @@ def train_b0_indep(root, seeds=(3, 4)):
     used to define the subset, so they give a fair baseline score on it.
     A separate model_id keeps them out of every 'B0 mean over seeds 0-2' table.
     """
-    import person2_experiments as p2
+    import transfer_experiments as transfer
     cfg = {"model_id": "B0_indep", "data_root": root,
            "description": "baseline CNN, plain CE (independent copy, difficult-case analysis)"}
-    p2.run(cfg, seeds)
+    transfer.run(cfg, seeds)
 
 
 # ------------------------------------------------------------ MC dropout
@@ -258,7 +258,7 @@ def _committed(path):
 
 
 def final_test(root, allow_uncommitted=False, force=False):
-    """The single test-set run (work division, Person 3 Step 4).
+    """The single test-set run (final evaluation).
 
     Guards:
       * configs/final_system.yaml must exist and be COMMITTED in git: the
@@ -270,7 +270,7 @@ def final_test(root, allow_uncommitted=False, force=False):
     Saves raw test logits of every model and MC-dropout test probabilities;
     all numbers are then computed from these files by final_analysis.py.
     """
-    assert os.path.exists(FINAL), "run person3_val.py first (it writes configs/final_system.yaml)"
+    assert os.path.exists(FINAL), "run calibration_and_decision.py first (it writes configs/final_system.yaml)"
     if not allow_uncommitted:
         assert _committed(FINAL), "commit and push configs/final_system.yaml BEFORE the test run"
     if os.path.exists(DONE) and not force:
@@ -331,7 +331,7 @@ def error_analysis(root, n_wrong=10, n_deferred=12, border_members=1):
     members = _member_models(cfg)
     pred, conf = probs.argmax(1), probs.max(1)
     os.makedirs("figures", exist_ok=True)
-    os.makedirs("results/p3_test", exist_ok=True)
+    os.makedirs("results/test_analysis", exist_ok=True)
 
     # 1) the most confidently wrong test images
     wrong = np.where(pred != y)[0]
@@ -350,8 +350,8 @@ def error_analysis(root, n_wrong=10, n_deferred=12, border_members=1):
         axes[0, c].axis("off"); axes[1, c].axis("off")
     fig.suptitle("Most confidently wrong test images (true -> predicted), ensemble Grad-CAM "
                  "for the predicted class", fontsize=9)
-    fig.tight_layout(); fig.savefig("figures/p3_confident_errors_gradcam.png", dpi=150); plt.close(fig)
-    pd.DataFrame(rows).to_csv("results/p3_test/confident_errors.csv", index=False)
+    fig.tight_layout(); fig.savefig("figures/confident_errors_gradcam.png", dpi=150); plt.close(fig)
+    pd.DataFrame(rows).to_csv("results/test_analysis/confident_errors.csv", index=False)
 
     # 2) deferred images (or, if fewer than n_deferred, the least confident ones)
     rng = np.random.default_rng(0)
@@ -367,12 +367,12 @@ def error_analysis(root, n_wrong=10, n_deferred=12, border_members=1):
                      f"\nset {{{','.join(names[k] for k in np.where(sets[i])[0])}}}", fontsize=6)
     fig.suptitle(("Deferred" if len(deferred) >= n_deferred else "Least confident (top 10%)") +
                  " test images: are they genuinely ambiguous?", fontsize=9)
-    fig.tight_layout(); fig.savefig("figures/p3_deferred_examples.png", dpi=150); plt.close(fig)
+    fig.tight_layout(); fig.savefig("figures/deferred_examples.png", dpi=150); plt.close(fig)
 
     # 3) border attention for EVERY test image (quantitative shortcut check)
     shares = np.array([gradcam.border_attention(ensemble_gradcam(members[:border_members], x[i],
                                                                  int(pred[i]))[0]) for i in range(len(y))])
-    np.save("results/p3_test/border_share.npy", shares)
+    np.save("results/test_analysis/border_share.npy", shares)
     err = pred != y
     u = mannwhitneyu(shares[err], shares[~err])
     summ = {"uniform_reference": gradcam.uniform_border_share(),
@@ -380,13 +380,13 @@ def error_analysis(root, n_wrong=10, n_deferred=12, border_members=1):
             "share_above_uniform_correct": float((shares[~err] > gradcam.uniform_border_share()).mean()),
             "share_above_uniform_wrong": float((shares[err] > gradcam.uniform_border_share()).mean()),
             "mannwhitney_p": float(u.pvalue), "members_used": border_members}
-    json.dump(summ, open("results/p3_test/border_attention.json", "w"), indent=2)
+    json.dump(summ, open("results/test_analysis/border_attention.json", "w"), indent=2)
     fig, ax = plt.subplots(figsize=(5, 3.4))
     ax.hist([shares[~err], shares[err]], bins=30, density=True, label=["correct", "wrong"], alpha=0.7)
     ax.axvline(gradcam.uniform_border_share(), color="k", ls="--", label="uniform map")
     ax.set_xlabel("share of Grad-CAM attention outside the central disc"); ax.legend(fontsize=7)
     ax.set_title(f"Border attention, test set (Mann-Whitney p = {u.pvalue:.3g})", fontsize=9)
-    fig.tight_layout(); fig.savefig("figures/p3_border_attention.png", dpi=150); plt.close(fig)
+    fig.tight_layout(); fig.savefig("figures/border_attention.png", dpi=150); plt.close(fig)
     print("error analysis done:", summ)
     return summ
 
@@ -421,7 +421,7 @@ def ood_check(ood_root, split="test", max_images=1000):
                      "auroc_id_vs_ood": float(roc_auc_score(np.r_[np.zeros(len(f_id)), np.ones(len(f_ood))], score))}
     res["ood_deferral_or_flag_rate"] = float((rl.decide(p_ood, cfg["tau_malignant"], cfg["tau_conf"],
                                                         cfg["uncertainty_score"]) != rl.AUTO).mean())
-    os.makedirs("results/p3_test", exist_ok=True)
-    json.dump(res, open("results/p3_test/ood_check.json", "w"), indent=2)
+    os.makedirs("results/test_analysis", exist_ok=True)
+    json.dump(res, open("results/test_analysis/ood_check.json", "w"), indent=2)
     print(json.dumps(res, indent=2))
     return res

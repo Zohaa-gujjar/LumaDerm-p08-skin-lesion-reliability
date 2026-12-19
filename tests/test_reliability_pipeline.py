@@ -1,10 +1,10 @@
 """
-Tests for Person 3's code: reliability.py, person3_val.py, person3_kaggle.py,
-final_analysis.py.   Run:   python tests/test_person3.py        (CPU, ~3-6 min)
+Tests for reliability.py, calibration_and_decision.py, gpu_evaluation.py,
+final_analysis.py.   Run:   python tests/test_reliability_pipeline.py        (CPU, ~3-6 min)
 
 Part 1 checks the MATHS on synthetic data where the right answer is known
 (temperature recovery, conformal guarantees, decision priority, bootstrap...).
-Part 2 runs the WHOLE Person 3 pipeline end to end on a tiny fake dataset in
+Part 2 runs the WHOLE reliability pipeline end to end on a tiny fake dataset in
 the MedIMeta folder format, with random-weight models (no downloads):
 Step 0, checkpoint restore, B0_indep, MC dropout, validation stage, the
 one-time test run, the analysis, error analysis and the OOD check. It checks
@@ -22,7 +22,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, REPO)
-os.environ.setdefault("P3_NUM_WORKERS", "0")
+os.environ.setdefault("EVAL_NUM_WORKERS", "0")
 
 import evaluate as ev          # noqa: E402
 import reliability as rl       # noqa: E402
@@ -121,12 +121,12 @@ def test_fast_mc_dropout():
     import torch
     import models
     from torch.utils.data import DataLoader, TensorDataset
-    import person3_kaggle as p3
+    import gpu_evaluation as gpu
     torch.manual_seed(0)
     m = models.build_model("resnet18_ft", pretrained=False).eval()
     x = torch.randn(6, 3, 64, 64)
     loader = DataLoader(TensorDataset(x, torch.zeros(6, dtype=torch.long)), batch_size=3)
-    fast = p3.mc_dropout_probs(m, loader, passes=400, seed=0, dev=torch.device("cpu"))
+    fast = gpu.mc_dropout_probs(m, loader, passes=400, seed=0, dev=torch.device("cpu"))
     models.enable_mc_dropout(m)
     with torch.no_grad():
         slow = torch.stack([m(x).softmax(1) for _ in range(400)]).numpy()
@@ -170,7 +170,7 @@ def test_pipeline_end_to_end():
     import data
     import models
     import train
-    import person3_kaggle as p3
+    import gpu_evaluation as gpu
 
     work = tempfile.mkdtemp()
     fake = os.path.join(work, "derm")
@@ -189,12 +189,12 @@ def test_pipeline_end_to_end():
         tr_x, _ = data.load_split(fake, "train")
         data.compute_norm_stats(tr_x)
 
-        # fake "Person 1/2 package": random-weight checkpoints + their val logits + configs + rows
+        # fake training outputs: random-weight checkpoints + their val logits + configs + rows
         names = {"B0": "baseline_cnn", "B1_focal": "baseline_cnn", "B1_wce": "baseline_cnn",
                  "B2a": "resnet18_frozen", "B2a_mlp": "resnet18_frozen_mlp", "B2b": "resnet18_ft",
                  "B3": "resnet18_ft", "B3_vit": "deit_small_ft"}
         os.makedirs("checkpoints")
-        for run in p3.VAL_CHECK_RUNS:
+        for run in gpu.VAL_CHECK_RUNS:
             mid, s = run.rsplit("_seed", 1)
             torch.manual_seed(int(s) + 10 * len(mid))
             m = models.build_model(names[mid], pretrained=False)
@@ -202,50 +202,50 @@ def test_pipeline_end_to_end():
             norm = "dataset" if names[mid] == "baseline_cnn" else "imagenet"
             cfg = {**train.DEFAULT_CONFIG, "model_id": mid, "seed": int(s), "model_name": names[mid], "norm": norm}
             json.dump(cfg, open(f"configs/{run}.json", "w"))
-            z, y = ev.predict(m.eval(), p3.make_loader(fake, "val", norm), torch.device("cpu"),
+            z, y = ev.predict(m.eval(), gpu.make_loader(fake, "val", norm), torch.device("cpu"),
                               save_path=f"results/{run}/val_logits.npy")
             ev.log_result(mid, "fake", int(s), ev.compute_metrics(z, y))
 
-        df = p3.step0_checkpoints(fake)
+        df = gpu.step0_checkpoints(fake)
         check("Step 0 passes on matching files", (df.status == "PASS").all())
         bad = np.load("results/B2b_seed0/val_logits.npy"); bad[0] += 5
         np.save("results/B2b_seed0/val_logits.npy", bad)
-        df = p3.step0_checkpoints(fake, runs=["B2b_seed0"])
+        df = gpu.step0_checkpoints(fake, runs=["B2b_seed0"])
         check("Step 0 catches logits that do not belong to the checkpoint", (df.status == "FAIL").all())
         bad[0] -= 5; np.save("results/B2b_seed0/val_logits.npy", bad)
         os.rename("checkpoints/B1_wce_seed2.pt", "checkpoints/_x.pt")
-        df = p3.step0_checkpoints(fake, runs=["B1_wce_seed2"])
+        df = gpu.step0_checkpoints(fake, runs=["B1_wce_seed2"])
         check("Step 0 reports a missing checkpoint", df.status.iloc[0].startswith("MISSING"))
         rows_before = len(pd.read_csv("results/results.csv"))
-        p3.restore_checkpoint("B1_wce_seed2", fake)
+        gpu.restore_checkpoint("B1_wce_seed2", fake)
         check("restore_checkpoint does not touch results.csv",
               len(pd.read_csv("results/results.csv")) == rows_before)
         os.rename("checkpoints/_x.pt", "checkpoints/B1_wce_seed2.pt")
 
-        p3.train_b0_indep(fake)
+        gpu.train_b0_indep(fake)
         check("B0_indep seeds 3, 4 trained", all(os.path.exists(f"checkpoints/B0_indep_seed{s}.pt") for s in (3, 4)))
-        p3.stage_mcd_val(fake)
+        gpu.stage_mcd_val(fake)
         check("MC dropout val files (30, n, 7)", np.load("results/B3_seed0/val_mcd_probs.npy").shape == (30, 70, 7))
 
-        import person3_val
-        person3_val.run()
+        import calibration_and_decision
+        calibration_and_decision.run()
         check("final_system.yaml written", os.path.exists("configs/final_system.yaml"))
         check("B4/B5 rows logged", {"B4", "B5_ens", "B5_mcd"} <= set(pd.read_csv("results/results.csv").model_id))
         n_rows = len(pd.read_csv("results/results.csv"))
-        person3_val.run()
+        calibration_and_decision.run()
         check("re-running the validation stage adds no duplicate rows",
               len(pd.read_csv("results/results.csv")) == n_rows)
 
         try:
-            p3.final_test(fake)
+            gpu.final_test(fake)
             refused = False
         except AssertionError:
             refused = True
         check("final_test refuses an uncommitted final_system.yaml", refused)
-        p3.final_test(fake, allow_uncommitted=True)
+        gpu.final_test(fake, allow_uncommitted=True)
         check("test logits + DONE.json written", os.path.exists("results/test/DONE.json"))
         try:
-            p3.final_test(fake, allow_uncommitted=True)
+            gpu.final_test(fake, allow_uncommitted=True)
             refused = False
         except RuntimeError:
             refused = True
@@ -253,19 +253,19 @@ def test_pipeline_end_to_end():
 
         import final_analysis
         final_analysis.run_all()
-        for f in ["results/final_test_results.csv", "results/p3_test/bootstrap.csv",
-                  "results/p3_test/system_test.json", "results/p3_test/conformal_test.json",
-                  "results/p3_test/difficult_cases.json", "tables/p3_test_main.tex",
-                  "tables/p3_bootstrap.tex", "tables/p3_per_class.tex", "tables/p3_baseline_difficult.tex",
-                  "tables/p3_coverage.tex", "figures/p3_confusion_B0_vs_final_test.png",
-                  "figures/p3_risk_coverage_test.png", "figures/p3_conformal_set_sizes_test.png"]:
+        for f in ["results/final_test_results.csv", "results/test_analysis/bootstrap.csv",
+                  "results/test_analysis/system_test.json", "results/test_analysis/conformal_test.json",
+                  "results/test_analysis/difficult_cases.json", "tables/test_main.tex",
+                  "tables/bootstrap.tex", "tables/per_class.tex", "tables/baseline_difficult.tex",
+                  "tables/coverage.tex", "figures/confusion_B0_vs_final_test.png",
+                  "figures/risk_coverage_test.png", "figures/conformal_set_sizes_test.png"]:
             check(f"analysis wrote {f}", os.path.exists(f))
-        p3.error_analysis(fake, n_wrong=4, n_deferred=4)
-        for f in ["figures/p3_confident_errors_gradcam.png", "figures/p3_deferred_examples.png",
-                  "figures/p3_border_attention.png", "results/p3_test/border_attention.json"]:
+        gpu.error_analysis(fake, n_wrong=4, n_deferred=4)
+        for f in ["figures/confident_errors_gradcam.png", "figures/deferred_examples.png",
+                  "figures/border_attention.png", "results/test_analysis/border_attention.json"]:
             check(f"error analysis wrote {f}", os.path.exists(f))
-        p3.ood_check(fake, split="train", max_images=30)
-        check("OOD check wrote its file", os.path.exists("results/p3_test/ood_check.json"))
+        gpu.ood_check(fake, split="train", max_images=30)
+        check("OOD check wrote its file", os.path.exists("results/test_analysis/ood_check.json"))
     finally:
         os.chdir(here)
         shutil.rmtree(work, ignore_errors=True)
@@ -279,4 +279,4 @@ if __name__ == "__main__":
     test_fast_mc_dropout()
     if "--quick" not in sys.argv:
         test_pipeline_end_to_end()
-    print("\nALL PERSON 3 TESTS PASSED")
+    print("\nALL RELIABILITY TESTS PASSED")

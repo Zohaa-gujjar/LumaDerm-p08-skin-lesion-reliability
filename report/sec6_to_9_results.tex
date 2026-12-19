@@ -1,7 +1,7 @@
 % =====================================================================
-% Sections 6-9 + contribution statement + AI disclosure. Written by Person 3.
+% Sections 6-9 + contribution statement + AI disclosure.
 % All numbers come from files written by final_analysis.run_all() and verify_test_results.py:
-%   results/final_test_results.csv, results/p3_test/*.json|csv, tables/p3_*.tex
+%   results/final_test_results.csv, results/test_analysis/*.json|csv, tables/*.tex
 % Write the sentence the numbers support, even if it is a negative result.
 % =====================================================================
 \providecommand{\todo}[1]{\textcolor{red}{[#1]}}
@@ -13,7 +13,7 @@ All numbers in this section are on the \textbf{test set} (1,512 images: 171 mel,
 \texttt{configs/final\_system.yaml} was committed to the repository before the test set was opened). Unlike
 validation, the test set contains enough rare-class images for meaningful per-class numbers.
 
-\input{tables/p3_test_main}
+\input{tables/test_main}
 
 \textbf{The ladder.} Fine-tuning a pretrained network is the largest single step: balanced accuracy rises from $0.353$ (B0) to
 $0.633$ (B2b), while a frozen backbone reaches only $0.409$--$0.480$. Augmentation adds a smaller gain (B3: $0.655$ on the
@@ -32,7 +32,7 @@ $+0.051$ $[0.031, 0.071]$, melanoma recall $+0.047$ $[0.011, 0.084]$, AURC $-0.0
 often wrong but knows it, which is why ECE must be read together with accuracy, NLL and AURC. Before temperature scaling, B3 even had
 a worse ECE than B0 ($0.072$). Resampling also biases binned ECE upwards, so the ECE intervals are only indicative.
 
-\input{tables/p3_bootstrap}
+\input{tables/bootstrap}
 
 \textbf{Calibration.} The temperatures fitted on 193 validation images transferred to the test set: the ECE of B3 falls from $0.066$ to
 $0.029$ and its NLL from $0.609$ to $0.532$ (five seeds), with identical predictions. The final system reaches the lowest NLL
@@ -48,16 +48,16 @@ information is worse than by the maximum probability (AURC $0.046$ against $0.03
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.48\linewidth]{figures/p3_risk_coverage_test.png}\hfill
-\includegraphics[width=0.48\linewidth]{figures/p3_conformal_set_sizes_test.png}
+\includegraphics[width=0.48\linewidth]{figures/risk_coverage_test.png}\hfill
+\includegraphics[width=0.48\linewidth]{figures/conformal_set_sizes_test.png}
 \caption{Left: risk--coverage on the test set (lower is better). Right: size of the 90\% conformal prediction sets
 of the final system, with the accuracy of the top prediction for each set size.}
 \label{fig:rc_test}
 \end{figure}
 
-\input{tables/p3_coverage}
+\input{tables/coverage}
 
-\textbf{The decision layer on test} (\texttt{results/p3\_test/system\_test.json}):
+\textbf{The decision layer on test} (\texttt{results/test\_analysis/system\_test.json}):
 of 307 malignant lesions, \textbf{288 (93.8\%, 95\% CI 91.2--96.4\%) are flagged}, 2 more are deferred, and
 \textbf{17 (5.5\%, CI 3.1--8.1\%) are wrongly cleared} as benign (13 melanomas and 4 BCC; every AKIEC is flagged). This meets
 the 90\% target and agrees with the expected recall of at least 91\% from the conformal rule. Without the decision layer, the
@@ -77,7 +77,7 @@ the sets.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figures/p3_confusion_B0_vs_final_test.png}
+\includegraphics[width=\linewidth]{figures/confusion_B0_vs_final_test.png}
 \caption{Test confusion matrices, rows normalised (diagonal = recall). Left: baseline B0 (mean of three seeds).
 Right: final system (ensemble of five B3 networks + temperature).}
 \label{fig:cm_final}
@@ -85,19 +85,19 @@ Right: final system (ensemble of five B3 networks + temperature).}
 
 \subsection{Did we improve the difficult cases, or only the average?}
 \label{sec:difficult}
-We look at difficulty in three independent ways (\texttt{results/p3\_test/difficult\_cases.json}).
+We look at difficulty in three independent ways (\texttt{results/test\_analysis/difficult\_cases.json}).
 
-\textbf{Class-defined.} \input{tables/p3_per_class}
+\textbf{Class-defined.} \input{tables/per_class}
 Every class improves over B0, and the rare classes improve most: dermatofibroma from $0.00$ to $0.68$ and vascular lesions
 from $0.14$ to $0.66$. For AKIEC the interval just includes zero (43 images). On the look-alike trio mel/nv/bkl, accuracy rises
 from $0.732$ to $0.870$, and the share of melanomas called nevus or keratosis falls from $48.5\%$ to $33.9\%$. One melanoma in
 three is thus still mislabelled by the top prediction, which remains the main weakness of the classifier.
 
-\textbf{Baseline-defined.} Person~1's rule (Section~\ref{sec:dataset}) marks a test image difficult if B0 (seeds
+\textbf{Baseline-defined.} Our rule (Section~\ref{sec:dataset}) marks a test image difficult if B0 (seeds
 0--2, averaged) gets it wrong or gives the true class a margin below 0.2: 663 of 1,512 images (44\%), including all 44 dermatofibromas. Measuring those
 same B0 models on this subset would be circular: they fail on it by construction, so any other model would look
 better (``double dipping'', \cite{kriegeskorte2009circular}). We therefore trained two more B0 copies (seeds 3--4)
-with the same recipe, \emph{not} used to define the subset, as the fair baseline. \input{tables/p3_baseline_difficult}
+with the same recipe, \emph{not} used to define the subset, as the fair baseline. \input{tables/baseline_difficult}
 On the difficult images the fair baseline has an accuracy of $0.238$ and the final system $0.686$ (balanced accuracy
 $0.215$ vs.\ $0.661$, gain $+0.446$ $[0.392, 0.492]$). On the easy images the final system is slightly \emph{worse}:
 accuracy $0.962$ against $0.988$. The drop in balanced accuracy there looks larger ($-0.122$ $[-0.276, -0.006]$) but rests on 14
@@ -128,7 +128,7 @@ the model looks at the right place and still misreads it.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figures/p3_confident_errors_gradcam.png}
+\includegraphics[width=\linewidth]{figures/confident_errors_gradcam.png}
 \caption{The ten most confidently wrong test images (true $\to$ predicted, confidence) and the ensemble Grad-CAM
 for the predicted class. Bottom titles: share of attention outside the central disc (uniform map: 0.80) and the
 decision-layer action.}
@@ -142,7 +142,7 @@ this patient.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figures/p3_deferred_examples.png}
+\includegraphics[width=\linewidth]{figures/deferred_examples.png}
 \caption{Deferred test images with their three highest probabilities and 90\% prediction sets.}
 \label{fig:deferred}
 \end{figure}
@@ -157,7 +157,7 @@ happens. The statistic uses the Grad-CAM of one ensemble member (seed 0).
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.55\linewidth]{figures/p3_border_attention.png}
+\includegraphics[width=0.55\linewidth]{figures/border_attention.png}
 \caption{Share of Grad-CAM attention outside the central disc, correct vs.\ wrong test images.}
 \label{fig:border}
 \end{figure}
@@ -181,7 +181,7 @@ Coverage is marginal (over all images), not per class.
 \item \textbf{Two hospital sites, light skin.} HAM10000 \cite{tschandl2018ham10000} comes mainly from two sites
 (Vienna and Queensland) and mostly light skin types. We have no skin-type labels, so we cannot measure, and do not
 claim, performance on darker skin or other devices.
-\item \textbf{Leakage cannot be fully ruled out.} MedIMeta has no lesion IDs; Person~1 found no shared files or
+\item \textbf{Leakage cannot be fully ruled out.} MedIMeta has no lesion IDs; we found no shared files or
 near-copies between splits, but different photographs of the same lesion would not be detected. Such repeats also seem to
 exist \emph{within} the test set (Section~\ref{sec:errors}); images are then not fully independent, and our bootstrap
 intervals are somewhat too narrow.
@@ -206,16 +206,16 @@ next steps we suggest an ensemble of transformers, since a single DeiT-small cam
 malignant classes, and a detector for unfamiliar images, because confidence alone cannot reveal a confident mistake.
 
 \section*{Contribution statement}
-\textbf{Person 1 (Zohaa Mahmood):} project set-up, data pipeline, leakage check, evaluation toolkit, baseline B0 and
-imbalance losses B1, rebuilt baseline checkpoints, Sections 1--3. \textbf{Person 2 (Moteba Rehman):} transfer learning B2a/B2b, the B3 recipe and
+\textbf{Zohaa Mahmood:} project set-up, data pipeline, leakage check, evaluation toolkit, baseline B0 and
+imbalance losses B1, rebuilt baseline checkpoints, Sections 1--3. \textbf{Moteba Rehman:} transfer learning B2a/B2b, the B3 recipe and
 its controlled tuning, the five B3 models, DeiT comparison, Grad-CAM tool, Sections 4.1 and 5.
-\textbf{Person 3 (Abiha Khan):} checkpoint and logit verification (Step 0), one retraining of the
+\textbf{Abiha Khan:} checkpoint and logit verification (Step 0), one retraining of the
 DeiT model after its stored checkpoint failed that check, temperature scaling, ensemble vs.\ MC
 dropout, the decision layer with conformal malignancy flag and prediction sets, the single test-set evaluation with
 bootstrap intervals, the difficult-case and error analysis, Sections 4.2 and 6--9, report assembly.
 All three built the demo and slides together and can explain every part. \todo{all three: check names, roles and the demo sentence}
 
 \section*{Use of AI tools}
-Person 3 used an AI assistant (Claude) to review the handover, research the method choices, draft code, tests and report text,
-and interpret results. Person 3 ran the experiments and is responsible for the content.
-\todo{Persons 1 and 2: add your own statement. Person 3: edit the sentence above so that it describes exactly what you did.}
+Abiha Khan used an AI assistant (Claude) to review earlier project files, research the method choices, draft code, tests and report text,
+and interpret results. Abiha Khan ran the reliability experiments and is responsible for the content.
+\todo{Zohaa and Moteba: add your own statement. Abiha: edit the sentence above so that it describes exactly what you did.}

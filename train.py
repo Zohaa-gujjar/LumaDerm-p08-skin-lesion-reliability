@@ -1,7 +1,7 @@
 """
 train.py
 Training loop and loss functions.
-Written by Zohaa (Person 1); extended by Moteba (Person 2).
+Written by Zohaa; extended by Moteba.
 
 One call to run_experiment(config) does a full run:
   set seed -> build data + model -> train for N epochs -> keep the epoch
@@ -16,8 +16,8 @@ Where things go for a run called e.g. "B0_seed0":
   results/B0_seed0/history.csv     loss/accuracy/F1/learning rate per epoch
   results/B0_seed0/*.png           learning curves, confusion matrix, reliability
 
-WHAT PERSON 2 CHANGED (everything is switched by new config keys whose
-defaults reproduce Person 1's B0/B1 runs exactly):
+OPTIONS FOR PRETRAINED MODELS (everything is switched by config keys whose
+defaults reproduce the B0/B1 runs exactly):
   - optimizer "adamw" with two learning rates (lr_backbone / lr_head) and
     weight decay that skips biases and BatchNorm parameters
   - LR schedule: "cosine" (with warm-up) or "step"
@@ -84,7 +84,7 @@ class FocalLoss(nn.Module):
 
 
 class LogitAdjustedLoss(nn.Module):
-    """Logit-adjusted cross-entropy (Menon et al., 2021)  [Person 2].
+    """Logit-adjusted cross-entropy (Menon et al., 2021).
 
     Training:  CE( logits + tau * log(prior) , target )
     Inference: use the plain logits, no adjustment.
@@ -125,10 +125,10 @@ def make_loss(name, train_labels=None, focal_gamma=2.0, la_tau=1.0):
 # ------------------------------------------------- optimizer and schedule
 
 def make_optimizer(model, cfg):
-    """Build the optimizer from the config.  [Person 2]
+    """Build the optimizer from the config.
 
     Legacy path (B0/B1): plain Adam, one learning rate, no weight decay. This
-    is exactly what Person 1's version did, so those runs still reproduce.
+    is exactly what the baseline version did, so those runs still reproduce.
 
     Otherwise: parameters are split into a backbone group (lr_backbone) and
     a head group (lr_head). Weight decay is applied to weight matrices and
@@ -162,7 +162,7 @@ def make_optimizer(model, cfg):
 
 
 def make_scheduler(optimizer, cfg):
-    """Learning-rate schedule, stepped once per epoch.  [Person 2]
+    """Learning-rate schedule, stepped once per epoch.
 
     "none":   constant learning rate (B0/B1)
     "cosine": linear warm-up for `warmup_epochs`, then cosine decay down to
@@ -231,7 +231,7 @@ def validate(model, loader, device):
     training uses weighted CE or focal loss, so the val-loss curves of B0 and
     B1 are on the same scale and can be compared.
 
-    [Person 2] model.eval() is called here explicitly. The pretrained models
+    model.eval() is called here explicitly. The pretrained models
     have Dropout and BatchNorm, which behave differently in train mode, so
     we must not rely on ev.predict() to switch them off.
     """
@@ -284,7 +284,7 @@ DEFAULT_CONFIG = {
     "batch_size": 64,
     "loss": "ce",              # "ce", "weighted_ce", "focal" or "logit_adjusted"
     "focal_gamma": 2.0,
-    "la_tau": 1.0,             # strength of logit adjustment (Person 2)
+    "la_tau": 1.0,             # strength of logit adjustment
     "augment": False,
     "weighted_sampler": False,
     "norm": "dataset",         # "dataset" (baseline) or "imagenet" (pretrained models)
@@ -292,7 +292,7 @@ DEFAULT_CONFIG = {
     "amp": True,
     "data_root": data.DERM_PATH,
     "notes": "",
-    # ---- added by Person 2. These defaults reproduce Person 1's runs. ----
+    # ---- for pretrained models. These defaults reproduce the B0/B1 runs. ----
     "pretrained": True,        # False only for unit tests (no ImageNet download)
     "optimizer": "adam",       # "adam" or "adamw"
     "lr_backbone": None,       # None -> use `lr`
@@ -326,7 +326,7 @@ def run_experiment(overrides):
     train_labels = loaders["train"].dataset.labels
 
     model = build_model(cfg["model_name"], pretrained=cfg["pretrained"]).to(device)
-    if hasattr(model, "head"):                      # every pretrained model (Person 3 needs this)
+    if hasattr(model, "head"):                      # every pretrained model (MC dropout needs this)
         cfg["dropout_p"] = verify_dropout_head(model)
     criterion = make_loss(cfg["loss"], train_labels, cfg["focal_gamma"],
                           cfg["la_tau"]).to(device)
@@ -362,7 +362,7 @@ def run_experiment(overrides):
         print(f"  epoch {epoch:2d} | train loss {tr_loss:.3f} acc {tr_acc:.3f} | "
               f"val loss {va_loss:.3f} acc {va_acc:.3f} macroF1 {va_f1:.3f} | "
               f"{time.time() - t0:.0f}s{marker}")
-        # early stopping on validation macro-F1 (Person 2)
+        # early stopping on validation macro-F1
         if cfg["patience"] is not None and epoch - best_epoch >= cfg["patience"]:
             print(f"  early stop: no val macro-F1 improvement for {cfg['patience']} epochs")
             break

@@ -3,7 +3,7 @@ utils.py
 Small helpers that every other file uses: seeding, device, saving configs,
 and setting up results/results.csv.
 
-Written by Zohaa (Person 1). Please don't change RESULTS_COLUMNS or the seed
+Written by Zohaa. Please don't change RESULTS_COLUMNS or the seed
 logic without telling the group, because all our numbers depend on them.
 """
 
@@ -25,7 +25,7 @@ RESULTS_COLUMNS = [
     "notes",
 ]
 
-# Seeds we agreed on. 0,1,2 for normal runs, 3,4 only for Person 2's ensemble.
+# Seeds we agreed on. 0,1,2 for normal runs, 3,4 only for the ensemble.
 SEEDS = [0, 1, 2]
 ENSEMBLE_SEEDS = [0, 1, 2, 3, 4]
 

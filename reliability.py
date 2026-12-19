@@ -1,12 +1,12 @@
 """
 reliability.py
-Person 3's toolkit: calibration, uncertainty, conformal prediction, the
+Reliability toolkit: calibration, uncertainty, conformal prediction, the
 decision layer, bootstrap confidence intervals and the difficult-case subsets.
 
-Like evaluate.py (Person 1), every function works on SAVED probabilities /
+Like evaluate.py, every function works on SAVED probabilities /
 logits + labels, never on a model, so all of it runs on a laptop without a GPU.
-The only GPU part of Person 3's work (MC dropout and test-set inference) is in
-person3_kaggle.py.
+The only GPU part (MC dropout and test-set inference) is in
+gpu_evaluation.py.
 
 Contents
   B4  temperature scaling ....... fit_temperature, scale_logits, scale_probs
@@ -420,7 +420,7 @@ def bootstrap_ci(labels, probs, fn, n_boot=1000, seed=0, ci=0.95):
 # ================================================= difficult cases
 
 def baseline_difficult(b0_probs_list, labels, margin=0.2):
-    """Person 1's fixed rule (report §1.6): an image is baseline-difficult if
+    """Our fixed rule (report §1.6): an image is baseline-difficult if
     B0 (softmax averaged over seeds 0-2) gets it wrong, or gives the true class
     a margin < `margin` over the best other class."""
     p = np.mean(b0_probs_list, axis=0)

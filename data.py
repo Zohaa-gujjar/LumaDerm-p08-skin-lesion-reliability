@@ -4,7 +4,7 @@ Everything about the data: reading the official MedIMeta splits, the fixed
 class order (classes.json), transforms, DataLoaders, the two data figures and
 the leakage check.
 
-Written by Zohaa (Person 1).
+Written by Zohaa.
 
 How the MedIMeta "derm" folder looks (I checked it on Kaggle):
     derm/
@@ -48,7 +48,7 @@ SHORT_NAMES = ["mel", "nv", "bcc", "akiec", "bkl", "df", "vasc"]
 # melanoma, basal cell carcinoma, actinic keratosis / Bowen's -> the dangerous ones
 MALIGNANT = [0, 2, 3]
 
-# ImageNet statistics, Person 2 needs these for the pretrained ResNet
+# ImageNet statistics, needed for the pretrained ResNet
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
 
@@ -211,7 +211,7 @@ def make_weighted_sampler(labels, seed):
 
     Each image gets weight 1 / (number of images of its class), so a rare
     dermatofibroma image is drawn much more often than a nevus image.
-    Only for training, and only if Person 2 switches it on.
+    Only for training, and only if it is switched on.
     """
     counts = class_counts(labels)
     sample_weights = 1.0 / counts[labels]
@@ -229,7 +229,7 @@ def get_loaders(root=DERM_PATH, batch_size=64, seed=0, augment=False,
     """Build the train and val DataLoaders (and test only if asked).
 
     include_test is False by default on purpose: our rule is that nobody
-    touches the test set until Person 3's final evaluation, so it has to be
+    touches the test set until the final evaluation, so it has to be
     switched on deliberately.
 
     Shuffle is on for train only. Val/test keep a fixed order so saved logits

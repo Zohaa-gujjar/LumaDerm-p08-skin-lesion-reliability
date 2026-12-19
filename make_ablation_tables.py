@@ -1,8 +1,8 @@
 """
-make_p2_tables.py
-Tables for the report from results/results.csv.  Written by Moteba (Person 2).
+make_ablation_tables.py
+Tables for the report from results/results.csv.  Written by Moteba.
 
-    import make_p2_tables as t
+    import make_ablation_tables as t
     t.ablation_table()      # B0 -> B3 rows, mean +- std over seeds 0-2  (validation)
     t.tuning_table()        # EVERY tuning run (not only the best)
     t.params_table()        # trainable vs total parameters of each model

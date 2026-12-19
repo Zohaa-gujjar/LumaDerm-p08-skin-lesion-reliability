@@ -1,8 +1,8 @@
 """
-Tests for Person 2's code (models.py, train.py, gradcam.py).  Run with:
+Tests for models.py, train.py and gradcam.py.  Run with:
 
-    python tests/test_person2.py                 # needs the repo on the path
-    FAKE_DERM=/path/to/folder python tests/test_person2.py
+    python tests/test_models_and_training.py                 # needs the repo on the path
+    FAKE_DERM=/path/to/folder python tests/test_models_and_training.py
 
 Everything runs on CPU in about a minute, with random weights (pretrained=False,
 so no download) and a tiny fake dataset in the MedIMeta folder format. The test
@@ -211,7 +211,7 @@ def test_end_to_end():
                    for k in ref.state_dict() if k.startswith("backbone."))
         check("frozen backbone weights AND BN statistics unchanged by training", same)
 
-        # Person 1's baseline still runs through the same loop
+        # the baseline still runs through the same loop
         train.run_experiment({**common, "model_id": "T0", "description": "baseline test"})
         check("B0 path still works", os.path.exists("results/T0_seed0/val_logits.npy"))
         rows = pd.read_csv("results/results.csv")
@@ -232,4 +232,4 @@ if __name__ == "__main__":
     test_losses_and_optim()
     test_gradcam()
     test_end_to_end()
-    print("\nALL PERSON 2 TESTS PASSED")
+    print("\nALL MODEL AND TRAINING TESTS PASSED")

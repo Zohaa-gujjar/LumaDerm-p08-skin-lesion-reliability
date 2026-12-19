@@ -1,8 +1,8 @@
-"""Independent re-computation of the headline test results (Person 3), numpy only.
+"""Independent re-computation of the headline test results, numpy only.
 
 Uses the saved raw logits in results/test/ and NOT final_analysis.py or reliability.py, so a bug
 there would show up here. The parts marked exploratory were added AFTER the test run; they change
-no decision. Run:  python verify_test_results.py > results/p3_test/verification.txt
+no decision. Run:  python verify_test_results.py > results/test_analysis/verification.txt
 """
 import numpy as np,yaml,json,pandas as pd
 from scipy.stats import fisher_exact
@@ -44,7 +44,7 @@ for n,k in (('difficult',Df),('easy',~Df)): print(n,'indep acc',np.mean([(q[k]==
 # classes split: net gains in images
 print('overall bal: B0_indep',np.mean([bal(q,y) for q in bi]),'per class',np.mean([[ (q[y==k]==k).mean() for k in range(7)] for q in bi],0).round(3))
 # border
-b=np.load('results/p3_test/border_share.npy'); e=p!=y; hi=b>json.load(open('results/p3_test/border_attention.json'))['uniform_reference']
+b=np.load('results/test_analysis/border_share.npy'); e=p!=y; hi=b>json.load(open('results/test_analysis/border_attention.json'))['uniform_reference']
 t=[[ (hi&e).sum(),(~hi&e).sum()],[(hi&~e).sum(),(~hi&~e).sum()]]; print('border table',t,'fisher',fisher_exact(t)); print('high-border err rate',e[hi].mean(),'others',e[~hi].mean(),'classes hi',np.bincount(y[hi],minlength=7),'err hi true',np.bincount(y[hi&e],minlength=7))
 print('cleared cancers conf',np.sort(f.max(1)[au&mal])[::-1].round(2))
 print('always-nv acc',(y==1).mean()); w=[L(f'B1_wce_seed{s}').argmax(1) for s in range(3)]

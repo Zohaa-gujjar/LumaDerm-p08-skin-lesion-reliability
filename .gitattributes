@@ -1,0 +1,3 @@
+# Keep the frozen files byte-identical on every system, so their recorded SHA-256 still matches
+configs/p3_rules.yaml text eol=lf
+configs/final_system.yaml text eol=lf

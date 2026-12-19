@@ -1,22 +1,22 @@
 """
-person2_experiments.py
-All of Person 2's training runs, in order.  Written by Moteba (Person 2).
+transfer_experiments.py
+All transfer-learning training runs, in order.  Written by Moteba.
 
-    import person2_experiments as p2
-    p2.stage_b2a()          # Step 1  B2a (+ MLP head)    3 seeds each
-    p2.stage_b2b()          # Step 2  B2b                 3 seeds
-    p2.stage_b3_tuning()    # Step 3  4 controlled combinations, validation only;
+    import transfer_experiments as transfer
+    transfer.stage_b2a()          # Step 1  B2a (+ MLP head)    3 seeds each
+    transfer.stage_b2b()          # Step 2  B2b                 3 seeds
+    transfer.stage_b3_tuning()    # Step 3  4 controlled combinations, validation only;
                             #         also writes configs/B3_final.yaml
-    p2.stage_b3_final()     # Step 4  frozen recipe, seeds 0-4
-    p2.stage_vit()          # Step 5  optional DeiT-small, 1 seed
+    transfer.stage_b3_final()     # Step 4  frozen recipe, seeds 0-4
+    transfer.stage_vit()          # Step 5  optional DeiT-small, 1 seed
 
 Three safety features, because Kaggle sessions can stop at any moment:
   * RESUME-SAFE: a run that already has a results.csv row AND a checkpoint is
-    skipped, so re-running a stage never creates duplicate rows (HANDOFF_1 #8).
+    skipped, so re-running a stage never creates duplicate rows (docs/baseline_notes.md #8).
   * EVERY run is recorded (results.csv); the tuning table lists all of them.
   * Every choice (B2a vs B2b, which B3 loss) is made by a RULE FIXED BEFORE
     LOOKING AT THE NUMBERS, and the numbers behind it are saved to
-    configs/p2_decisions.json, so the report can quote them.
+    configs/model_selection_decisions.json, so the report can quote them.
 
 Everything uses the validation set only. The test set is never loaded:
 data.get_loaders(include_test=False) is the default and is not changed here.
@@ -33,7 +33,7 @@ import yaml
 import train
 
 RESULTS_CSV = "results/results.csv"
-DECISIONS = "configs/p2_decisions.json"
+DECISIONS = "configs/model_selection_decisions.json"
 MALIGNANT_RECALL = ["recall_mel", "recall_bcc", "recall_akiec"]
 
 # ---------------------------------------------------------------- the recipes
@@ -62,9 +62,9 @@ TIE_TOL = 0.01
 
 B3_LOSSES = [                       # (suffix, loss name, short description)
     ("ce_aug", "ce", "cross-entropy"),                 # isolates the effect of augmentation vs B2b
-    ("focal_aug", "focal", "focal loss (gamma=2)"),    # Person 1's chosen B1 loss
-    ("wce_aug", "weighted_ce", "inverse-frequency weighted CE"),  # Person 1's other B1 loss
-    ("la_aug", "logit_adjusted", "logit-adjusted CE (tau=1)"),    # Person 2's addition
+    ("focal_aug", "focal", "focal loss (gamma=2)"),    # the chosen B1 loss
+    ("wce_aug", "weighted_ce", "inverse-frequency weighted CE"),  # the other B1 loss
+    ("la_aug", "logit_adjusted", "logit-adjusted CE (tau=1)"),
 ]
 
 
@@ -107,7 +107,7 @@ def choose(model_ids, why):
     """Apply the pre-fixed selection rule. Returns (winner, record).
 
     The record (all candidates' numbers + the rule) is appended to
-    configs/p2_decisions.json for the report.
+    configs/model_selection_decisions.json for the report.
     """
     s = summarise(model_ids)
     s["malignant_recall_mean"] = s[[c + "_mean" for c in MALIGNANT_RECALL]].mean(axis=1)
@@ -182,14 +182,14 @@ def stage_b3_tuning(seeds=(0, 1)):
 
 
 def freeze_recipe(winner_id, base, path="configs/B3_final.yaml"):
-    """Write the final recipe (Step 3, last tick box). Person 3's demo and
+    """Write the final recipe (Step 3, last tick box). The demo and
     the report read this file."""
     cand = next(c for c in b3_candidates(base) if c["model_id"] == winner_id)
     recipe = {k: v for k, v in cand.items() if k not in ("seed", "data_root", "num_workers", "notes")}
     recipe.update(model_id="B3", description="B3 final: " + cand["description"].replace(" [tuning]", ""))
     recipe["selected_from"] = winner_id
     recipe["seeds"] = [0, 1, 2, 3, 4]
-    recipe["selection_rule"] = "see configs/p2_decisions.json"
+    recipe["selection_rule"] = "see configs/model_selection_decisions.json"
     os.makedirs(os.path.dirname(path), exist_ok=True)
     yaml.safe_dump(recipe, open(path, "w"), sort_keys=False)
     return recipe
@@ -221,15 +221,15 @@ def stage_vit(seed=0):
 # ------------------------------------------------------ Step 0 (check B0)
 
 OFFICIAL_B0_SEED0 = {"val_acc": 0.793, "val_bal_acc": 0.448, "val_macro_f1": 0.503,
-                     "val_ece": 0.093, "recall_mel": 0.571}      # from HANDOFF_1 section 3
+                     "val_ece": 0.093, "recall_mel": 0.571}      # from docs/baseline_notes.md section 3
 
 
 def step0_compare(fresh_row, tol=0.011):
-    """Compare a fresh B0 seed-0 row (dict) with Person 1's official row.
+    """Compare a fresh B0 seed-0 row (dict) with the official row.
 
     The validation set has 193 images, so ONE image is 0.005 accuracy;
     tol = 0.011 allows about two images of GPU non-determinism. Larger
-    differences mean something is wrong: tell Person 1.
+    differences mean something is wrong.
     """
     ok = True
     for k, v in OFFICIAL_B0_SEED0.items():
@@ -237,5 +237,5 @@ def step0_compare(fresh_row, tol=0.011):
         flag = "ok" if d <= tol else "TOO BIG"
         ok &= d <= tol
         print(f"{k:14s} official {v:.3f}  fresh {float(fresh_row[k]):.3f}  diff {d:.3f}  {flag}")
-    print("STEP 0:", "PASSED, safe to build on" if ok else "FAILED, tell Person 1 before continuing")
+    print("STEP 0:", "PASSED, safe to build on" if ok else "FAILED, do not continue")
     return ok

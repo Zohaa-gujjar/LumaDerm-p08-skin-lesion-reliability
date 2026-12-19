@@ -1,6 +1,6 @@
 % =====================================================================
-% Section 4 (part 2): Proposed approach. Written by Person 3.
-% Needs: \usepackage{xcolor,booktabs,graphicx,amsmath}; bib: references_person3.bib
+% Section 4 (part 2): Proposed approach.
+% Needs: \usepackage{xcolor,booktabs,graphicx,amsmath}; bib: references_reliability.bib
 % \todo{...} = a number that exists only after the Kaggle run (MC dropout / test).
 % Validation numbers for B4 and the ensemble below are final (computed from saved logits).
 % =====================================================================
@@ -31,7 +31,7 @@ cannot change: \textbf{accuracy, balanced accuracy, macro-F1 and every recall ar
 stable, unlike a per-class or matrix calibration that would need many more images.
 
 Interestingly, the two kinds of model need opposite corrections. The from-scratch baseline is
-\emph{under}-confident (Person~1; we measured $T=0.65$--$0.85$ for B0 and about $0.5$ for focal loss),
+\emph{under}-confident (we measured $T=0.65$--$0.85$ for B0 and about $0.5$ for focal loss),
 whereas the fine-tuned B3 is \emph{over}-confident: $T = 1.94, 1.23, 1.73, 1.61, 1.54$ for seeds 0--4.
 On validation, temperature scaling lowered the mean ECE of B3 from $0.073$ to $0.050$ and the mean NLL
 from $0.511$ to $0.453$ (five seeds), with unchanged predictions
@@ -41,7 +41,7 @@ the two proper scoring rules NLL and Brier score.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\linewidth]{figures/p3_reliability_B3_vs_B4_seed0.png}
+\includegraphics[width=\linewidth]{figures/reliability_B3_vs_B4_seed0.png}
 \caption{Reliability diagram of B3 (seed 0) on validation before and after temperature scaling ($T=1.94$).
 Bars below the diagonal mean over-confidence; numbers are the images per bin.}
 \label{fig:rel_b4}

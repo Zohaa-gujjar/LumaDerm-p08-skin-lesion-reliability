@@ -1,6 +1,6 @@
 """
 gradcam.py
-Grad-CAM heatmaps for the pretrained models.  Written by Moteba (Person 2).
+Grad-CAM heatmaps for the pretrained models.  Written by Moteba.
 
 Main entry points
     gradcam(model, image)                 -> heatmap + prediction for ONE image
@@ -162,7 +162,7 @@ def border_attention(heatmap, radius=0.5):
     of the half-width), the model may be using a shortcut. Compare with the
     value of a perfectly uniform heatmap, uniform_border_share(radius)
     (0.80 for radius 0.5): clearly ABOVE it means attention on the border.
-    Returns a number in 0..1.  [Used by Person 3 in the error analysis.]
+    Returns a number in 0..1.  [Used in the error analysis.]
     """
     h, w = heatmap.shape
     yy, xx = np.mgrid[0:h, 0:w]

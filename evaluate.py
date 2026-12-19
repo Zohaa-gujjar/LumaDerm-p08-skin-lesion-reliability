@@ -1,6 +1,6 @@
 """
 evaluate.py
-The measuring tools for the whole project. Written by Zohaa (Person 1).
+The measuring tools for the whole project. Written by Zohaa.
 
 Main idea: every function here works on SAVED LOGITS + LABELS, not on a
 model. Logits are the raw scores the network outputs before softmax. Once a
@@ -310,7 +310,7 @@ def plot_reliability_diagram(logits, labels, n_bins=15, title="", out_path=None)
 
 def plot_risk_coverage(curves, out_path=None, title="Risk-coverage"):
     """curves: dict like {"B0": (logits, labels), "B3": (logits, labels)}.
-    Uses max-softmax as the confidence. Person 3 can pass other models later."""
+    Uses max-softmax as the confidence. Other models can be passed in too."""
     import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(5, 4))

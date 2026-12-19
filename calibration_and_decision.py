@@ -1,22 +1,22 @@
 """
-person3_val.py
-Person 3, validation stage: B4 (temperature scaling), B5 (ensemble vs MC
+calibration_and_decision.py
+Validation stage: B4 (temperature scaling), B5 (ensemble vs MC
 dropout), B6 (decision layer), all on the VALIDATION set, and the frozen
 configs/final_system.yaml that the test script and the demo read.
 
-    python person3_val.py            # full run; needs the MC-dropout files from Kaggle
-    python person3_val.py --preview  # B4 + ensemble only, writes to results/p3_preview/
+    python calibration_and_decision.py            # full run; needs the MC-dropout files from Kaggle
+    python calibration_and_decision.py --preview  # B4 + ensemble only, writes to results/preview/
                                      # (does NOT write final_system.yaml)
 
 Inputs (all saved files, no GPU, no images):
-    results/<run>/val_logits.npy + labels.npy         (Persons 1 and 2)
-    results/B3_seed{s}/val_mcd_probs.npy  (30,193,7)   (person3_kaggle.stage_mcd_val)
+    results/<run>/val_logits.npy + labels.npy         (from training)
+    results/B3_seed{s}/val_mcd_probs.npy  (30,193,7)   (gpu_evaluation.stage_mcd_val)
 Rules: configs/p3_rules.yaml (fixed before any number was computed).
 Outputs:
-    configs/final_system.yaml, configs/p3_decisions.json
+    configs/final_system.yaml, configs/method_decisions.json
     results/B4_seed*/, results/B5_ens_seed0/, results/B5_mcd_seed*/  (val_logits.npy = calibrated log-probs)
     rows in results/results.csv (B4, B5_ens, B5_mcd; skipped if already there)
-    results/p3_val/*.csv, figures/p3_*.png
+    results/validation/*.csv, figures/*.png
 """
 
 import argparse
@@ -35,7 +35,7 @@ import reliability as rl
 SEEDS5 = [0, 1, 2, 3, 4]
 RULES = "configs/p3_rules.yaml"
 FINAL = "configs/final_system.yaml"
-DECISIONS = "configs/p3_decisions.json"
+DECISIONS = "configs/method_decisions.json"
 MCD_FILE = "results/B3_seed{s}/val_mcd_probs.npy"
 TIE = 0.005
 
@@ -64,7 +64,7 @@ def summary_row(name, m, **extra):
 
 
 def save_run(run, probs, labels, model_id, description, seed, notes, log=True):
-    """Save calibrated log-probs as val_logits.npy (so every Person 1/2 tool
+    """Save calibrated log-probs as val_logits.npy (so every existing tool
     works on them) and append one results.csv row unless it exists.
     log=False (preview) writes nothing at all."""
     if not log:
@@ -103,7 +103,7 @@ def stage_b4(labels_ref, out, log):
                  f"T={t:.4f}", log)
         if s == 0:
             rl.plot_reliability_pair(before, after, y, f"B3 seed 0, validation: temperature scaling, T = {t:.2f}",
-                                     "figures/p3_reliability_B3_vs_B4_seed0.png")
+                                     "figures/reliability_B3_vs_B4_seed0.png")
     df = pd.DataFrame(rows)
     df.to_csv(os.path.join(out, "B4_temperature.csv"), index=False)
     return temps, probs, df
@@ -124,7 +124,7 @@ def stage_b5(labels, out, log, preview):
     save_run("B5_ens_seed0", ens, y, "B5_ens", "deep ensemble of B3 seeds 0-4 + temperature", 0,
              f"T={t_ens:.4f}; 'seed 0' = the one ensemble", log)
     rl.plot_reliability_pair(ens_raw, ens, y, f"Ensemble of 5 B3 models, validation: T = {t_ens:.2f}",
-                             "figures/p3_reliability_ensemble.png")
+                             "figures/reliability_ensemble.png")
 
     have_mcd = all(os.path.exists(MCD_FILE.format(s=s)) for s in SEEDS5)
     mcd, mcd_rows, t_mcd = {}, [], {}
@@ -142,7 +142,7 @@ def stage_b5(labels, out, log, preview):
                      f"T={t:.4f}", log)
         rows += mcd_rows
     elif not preview:
-        raise FileNotFoundError("MC dropout files missing: run person3_kaggle.stage_mcd_val() on Kaggle first")
+        raise FileNotFoundError("MC dropout files missing: run gpu_evaluation.stage_mcd_val() on Kaggle first")
 
     df = pd.DataFrame(rows)
     df.to_csv(os.path.join(out, "B5_ensemble_vs_mcdropout.csv"), index=False)
@@ -215,7 +215,7 @@ def stage_b6(final_probs, labels, method, out, extra_curves):
                              "malignant_recall_strict": m["malignant_recall"],
                              "malignant_safe": m["malignant_safe"], "n_deferred": m["n_deferred"]})
     pd.DataFrame(cov_rows).to_csv(os.path.join(out, "B6_coverage_table.csv"), index=False)
-    rl.plot_risk_coverage_scores(curves, y, "figures/p3_risk_coverage_val.png",
+    rl.plot_risk_coverage_scores(curves, y, "figures/risk_coverage_val.png",
                                  f"Risk-coverage, validation (confidence = {kind})", kind)
     pd.DataFrame([{**sysm, "tau_mal": tau_mal, "tau_conf": tau_conf, "score": kind}]).to_csv(
         os.path.join(out, "B6_system_val.csv"), index=False)
@@ -229,7 +229,7 @@ def stage_b6(final_probs, labels, method, out, extra_curves):
 def run(preview=False, log=None):
     if log is None:
         log = not preview
-    out = "results/p3_preview" if preview else "results/p3_val"
+    out = "results/preview" if preview else "results/validation"
     os.makedirs(out, exist_ok=True)
     os.makedirs("figures", exist_ok=True)
     yaml.safe_load(open(RULES))                        # the rules must exist before anything runs

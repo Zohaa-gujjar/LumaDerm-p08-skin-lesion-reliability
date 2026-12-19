@@ -1,6 +1,6 @@
 % =====================================================================
-% Section 5: Experimental setup. Written by Moteba (Person 2).
-% Fill every \todo{} from the finished runs (see HANDOFF_2.md).
+% Section 5: Experimental setup. Written by Moteba.
+% Fill every \todo{} from the finished runs (see docs/transfer_learning_notes.md).
 % =====================================================================
 \providecommand{\todo}[1]{\textcolor{red}{[#1]}}
 
@@ -11,7 +11,7 @@
 split of the dermatoscopy task (Section~\ref{sec:dataset}). Images are $224\times224$ RGB.
 \emph{All} training, model selection, hyper-parameter choices and comparisons in this section
 use the training and validation sets only; the test set is not loaded by any of the code used
-here (it is switched off in the data loader and is first used in Person~3's single final evaluation).
+here (it is switched off in the data loader and is first used in the single final evaluation).
 The validation set has only 193 images (1 dermatofibroma, 3 vascular, 8 actinic keratosis),
 so one image is worth 0.5 accuracy points and rare-class recalls take very coarse values.
 We therefore never rank two configurations by a single run, and treat differences of a few
@@ -25,7 +25,7 @@ All 23 training runs of this part (tuning and the extra ViT run included) took a
 
 \paragraph{Seeds and reproducibility.} Seeds 0, 1, 2 are used for every model in the
 results table, and seeds 3 and 4 are added for the final recipe (B3) so that five models are
-available for Person~3's ensemble. A seed fixes the Python, NumPy and PyTorch generators, the
+available for the ensemble. A seed fixes the Python, NumPy and PyTorch generators, the
 data order and the head initialisation. The five final members therefore differ in head
 initialisation, data order and augmentation, but share the same pretrained backbone, which
 limits ensemble diversity (Section~\ref{sec:approach2}). Every run saves its full
@@ -48,7 +48,7 @@ B2a and B2b with the higher mean validation macro-F1. (ii) The B3 loss is the on
 validation macro-F1; candidates within 0.01 of the best are ranked by their mean recall on
 melanoma, basal cell carcinoma and actinic keratosis, since those are the safety-critical classes
 of our reliability definition. The numbers behind both decisions are saved in
-\texttt{configs/p2\_decisions.json}.
+\texttt{configs/model\_selection\_decisions.json}.
 The outcomes were: B2b was chosen as the starting point (macro-F1 $0.810$ against $0.429$ for B2a), and cross-entropy was chosen as the B3 loss. The tie rule was not needed, because the best loss led the second best by $0.012$, more than the $0.01$ margin. Section~\ref{sec:approach1} gives the numbers of each candidate.
 
 \begin{table}[t]
@@ -87,6 +87,6 @@ head; Table~\ref{tab:params} also reports the total.
 
 \paragraph{Reading the ladder.} Pretraining alone is not enough: with a frozen backbone the model is below the baseline in macro-F1 (B2a $0.429$ against B0 $0.524$), and an MLP head only brings it back to baseline level ($0.511$). Full fine-tuning is the large step (B2b: macro-F1 $0.810$, balanced accuracy $0.793$, accuracy $0.874$), and it also lowers the ECE from $0.128$ (B0) to $0.082$. Adding augmentation (B3) leaves the balanced accuracy unchanged ($0.799$ against $0.793$) but lowers the macro-F1 to $0.733\pm0.048$ and the accuracy to $0.850$.
 
-The per-class results printed during training show where this macro-F1 drop comes from: it is almost entirely the dermatofibroma class, which has a single validation image. B2b classified that image correctly in all three seeds without any false alarm (F1 $1.00$). B3 also found it, but labelled two to three further images as dermatofibroma (precision $0.31$, F1 $0.47$). This one class accounts for $0.076$ of the $0.077$ macro-F1 difference. The other classes largely offset each other: B3 has a higher recall for melanoma ($0.746$ against $0.603$) and AKIEC ($0.417$ against $0.375$) but a lower recall for BCC ($0.822$ against $0.911$) and a lower F1 for benign keratosis ($0.668$ against $0.831$). With 21 melanoma, 15 BCC and 8 AKIEC validation images, these recall differences amount to about three, one to two, and less than one image. B3 has a lower negative log-likelihood ($0.486$ against $0.563$) and B2b a lower Brier score ($0.205$ against $0.229$); the ECE is the same ($0.078$ against $0.082$). We therefore do not consider B2b and B3 clearly separable on this validation set. We keep B3 as the final recipe because it is the one specified in our plan, and we report B2b next to it in every table so that the reader can judge. Whatever the choice, the test set is used only once, by Person~3, after this decision.
+The per-class results printed during training show where this macro-F1 drop comes from: it is almost entirely the dermatofibroma class, which has a single validation image. B2b classified that image correctly in all three seeds without any false alarm (F1 $1.00$). B3 also found it, but labelled two to three further images as dermatofibroma (precision $0.31$, F1 $0.47$). This one class accounts for $0.076$ of the $0.077$ macro-F1 difference. The other classes largely offset each other: B3 has a higher recall for melanoma ($0.746$ against $0.603$) and AKIEC ($0.417$ against $0.375$) but a lower recall for BCC ($0.822$ against $0.911$) and a lower F1 for benign keratosis ($0.668$ against $0.831$). With 21 melanoma, 15 BCC and 8 AKIEC validation images, these recall differences amount to about three, one to two, and less than one image. B3 has a lower negative log-likelihood ($0.486$ against $0.563$) and B2b a lower Brier score ($0.205$ against $0.229$); the ECE is the same ($0.078$ against $0.082$). We therefore do not consider B2b and B3 clearly separable on this validation set. We keep B3 as the final recipe because it is the one specified in our plan, and we report B2b next to it in every table so that the reader can judge. Whatever the choice, the test set is used only once, after this decision.
 
 \paragraph{Optional transformer comparison.} As an extra reference, DeiT-small \cite{touvron2021deit} (21.7\,M parameters) was fine-tuned with the B3 recipe for one seed. It reached accuracy $0.907$, balanced accuracy $0.872$, macro-F1 $0.862$, ECE $0.077$ and recalls of $0.952$ (melanoma), $0.800$ (BCC) and $0.625$ (AKIEC). The checkpoint check before the test run showed that the originally stored DeiT checkpoint did not reproduce its saved validation outputs, so the model was retrained once with the same recipe and seed, before the test set was opened; the numbers above are from that run. On this validation set it is better than each of the five ResNet B3 seeds in macro-F1 ($0.679$ to $0.772$) and balanced accuracy ($0.751$ to $0.830$), but this is not a ranking: it is a single seed, and two earlier runs with the same recipe and seed gave macro-F1 $0.774$ and $0.808$, which shows how much one run can vary on 193 images. It is not used further.

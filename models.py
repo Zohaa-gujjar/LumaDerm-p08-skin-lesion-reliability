@@ -2,19 +2,19 @@
 models.py
 Network definitions.
 
-Person 1 (Zohaa): BaselineCNN, build_model, count_parameters.  (behaviour unchanged)
-Person 2 (Moteba): pretrained ResNet-18 / DeiT-small models, helpers for
-                   Person 3's MC dropout, and a head check.
+Zohaa: BaselineCNN, build_model, count_parameters.  (behaviour unchanged)
+Moteba: pretrained ResNet-18 / DeiT-small models, helpers for
+        MC dropout, and a head check.
 
 Every pretrained model has the same layout, so train.py, gradcam.py and
-Person 3's code can treat them all the same way:
+the reliability code can treat them all the same way:
 
     model.backbone   -> the pretrained feature extractor (outputs a vector)
     model.head       -> the classifier. It ALWAYS ends in  Dropout(0.3) -> Linear(..., 7)
     model.target_layer -> the last conv block (layer4), used by Grad-CAM
 
 Model names for build_model():
-    "baseline_cnn"          B0/B1  small CNN from scratch (Person 1)
+    "baseline_cnn"          B0/B1  small CNN from scratch
     "resnet18_frozen"       B2a    frozen ImageNet ResNet-18 + Dropout + Linear(512, 7)
     "resnet18_frozen_mlp"   B2a+   frozen ResNet-18 + Linear(512,256)-ReLU-Dropout-Linear(256,7)
     "resnet18_ft"           B2b/B3 same network as B2a, every layer trainable
@@ -24,7 +24,7 @@ Model names for build_model():
 import torch.nn as nn
 
 
-# =================================================================== Person 1
+# =================================================================== baseline CNN
 
 class BaselineCNN(nn.Module):
     """The exact baseline from the CS320 brief.
@@ -70,9 +70,9 @@ class BaselineCNN(nn.Module):
         return self.classifier(x)
 
 
-# =================================================================== Person 2
+# =================================================================== pretrained models
 
-DROPOUT_P = 0.3     # fixed by the work division: Person 3 needs it for MC dropout
+DROPOUT_P = 0.3     # fixed: MC dropout needs it
 
 
 def make_head(in_features, num_classes=7, kind="linear", p=DROPOUT_P, hidden=256):
@@ -163,7 +163,7 @@ def build_deit_small(num_classes=7, pretrained=True):
 # ------------------------------------------------------------ MC dropout help
 
 def enable_mc_dropout(model):
-    """Eval mode everywhere EXCEPT the Dropout layers (for Person 3's MC dropout).
+    """Eval mode everywhere EXCEPT the Dropout layers (for MC dropout).
 
     BatchNorm keeps its learned statistics, but every Dropout layer stays
     random, so repeated forward passes give different outputs.
@@ -179,7 +179,7 @@ def verify_dropout_head(model):
     """Check the rule 'Dropout right before the final Linear'. Returns the p.
 
     Raises AssertionError for models that break it, so a bad model is found
-    before Person 3 builds MC dropout on top of it.
+    before MC dropout is built on top of it.
     """
     assert hasattr(model, "head"), "model has no .head (is this a TransferNet?)"
     layers = [m for m in model.head.modules() if not isinstance(m, nn.Sequential)]

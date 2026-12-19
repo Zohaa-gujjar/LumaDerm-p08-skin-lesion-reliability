@@ -20,4 +20,4 @@ seeds:
 - 2
 - 3
 - 4
-selection_rule: see configs/p2_decisions.json
+selection_rule: see configs/model_selection_decisions.json
