@@ -35,6 +35,7 @@ Things found in Person 2's package:
 | `final_analysis.py` | every test number/table/figure from saved test logits |
 | `tests/test_person3.py` | maths tests + full fake-data pipeline (all pass) |
 | `notebooks/person3_kaggle.ipynb` | run this on Kaggle, top to bottom |
+| `notebooks/person3_kaggle_executed.ipynb` | the actual run of 19 Dec 2026 with all outputs, including the one-time DeiT retraining |
 | `report/sec4_approach_part2.tex`, `report/sec6_to_9_person3.tex`, `report/references_person3.bib` | report text |
 
 ## 3. Decisions (all in `configs/p3_rules.yaml`; reasons in report §4.2)

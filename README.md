@@ -46,6 +46,7 @@ Full numbers: `results/results.csv` (one row per run). These are validation numb
 2. Kaggle: run `notebooks/person3_kaggle.ipynb` top to bottom (GPU T4; inputs `medimeta-derm` and `p08-checkpoints`).
    It checks every checkpoint (Step 0), trains B0_indep, runs MC dropout, freezes `configs/final_system.yaml`,
    commits it, then evaluates the test set once and builds every table and figure.
+   The actual run, with all outputs, is `notebooks/person3_kaggle_executed.ipynb`.
 3. All test numbers can be recomputed any time, without the GPU, by `final_analysis.run_all()` from `results/test/`.
 
 ## Repo layout
