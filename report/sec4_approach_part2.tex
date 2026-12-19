@@ -1,6 +1,6 @@
 % =====================================================================
 % Section 4.2: Proposed approach, continued. Load right AFTER sec4_approach_part1.tex.
-% Needs: \usepackage{xcolor,booktabs,graphicx,amsmath}; bib: references_reliability.bib
+% Needs: \usepackage{xcolor,booktabs,graphicx,amsmath,adjustbox} and natbib; bib: references_reliability.bib
 % \todo{...} = a number that exists only after the Kaggle run (MC dropout / test).
 % Validation numbers for B4 and the ensemble below are final (computed from saved logits).
 % =====================================================================
@@ -11,8 +11,8 @@
 
 Section~\ref{sec:approach1} produced a stronger classifier (B3). For P08 a strong classifier is not enough: the system must
 also know \emph{when} it is likely to be wrong, and must treat the dangerous mistake (calling a cancer
-benign) differently from the harmless ones. We therefore define reliability by four criteria and add one
-component for each:
+benign) differently from the harmless ones. We turn the reliability criteria of Section~\ref{sec:criteria} into four
+practical goals and add one component for each:
 (i) \textbf{honest confidence}: a predicted probability of 0.8 should be right about 80\% of the time (B4);
 (ii) \textbf{useful uncertainty}: the least confident images should contain most of the errors (B5);
 (iii) \textbf{safe decisions}: at least 90\% of malignant lesions must be referred, with a stated false-alarm cost (B6);
@@ -39,7 +39,7 @@ from $0.511$ to $0.453$ (five seeds), with unchanged predictions
 ECE is noisy and depends on the binning \cite{nixon2019measuring}, especially on 193 images, we also report
 the two proper scoring rules NLL and Brier score.
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/reliability_B3_vs_B4_seed0.png}
 \caption{Reliability diagram of B3 (seed 0) on validation before and after temperature scaling ($T=1.94$).
@@ -54,7 +54,7 @@ each image. We compared two standard ways of getting a second opinion, under the
 \textbf{Deep ensemble} \cite{lakshminarayanan2017ensembles}. The five B3 networks (seeds 0--4) differ in
 head initialisation, data order and augmentation. We average their softmax probabilities. Averaging tends to
 make an ensemble \emph{less} confident than its members, so calibrating each member first and then averaging
-can leave the ensemble under-confident; \cite{rahaman2021ensembles} show that the order matters and recommend
+can leave the ensemble under-confident; \citet{rahaman2021ensembles} show that the order matters and recommend
 \emph{pool, then calibrate}. We therefore fit one temperature on the averaged probabilities
 ($p_{\text{ens}} = \mathrm{softmax}(\log \bar p / T)$). On validation the raw ensemble was already better
 calibrated than its average member (ECE $0.062$ vs.\ $0.073$; NLL $0.404$ vs.\ $0.511$), needed only $T=1.14$, and reached ECE $0.049$ and
@@ -75,7 +75,7 @@ $H(\bar p)-\overline{H(p_m)}$, which is zero when all members agree and measures
 
 \textbf{How the method was chosen.} Uncertainty is judged by the risk--coverage curve: sort images from most to
 least confident, answer only the top fraction (coverage), and measure the error rate on those (risk). The area
-under this curve (AURC) is low when the errors sit among the least confident images; \cite{jaeger2023failure}
+under this curve (AURC) is low when the errors sit among the least confident images; \citet{jaeger2023failure}
 recommend it as the main metric for failure detection because it rewards both accuracy and good ranking.
 Pre-registered rule: lower validation AURC (with entropy, as planned) wins; a difference $\le 0.005$ is a tie,
 decided by NLL, then in favour of the ensemble, which the literature supports more strongly, in particular under
@@ -114,7 +114,7 @@ lesions flagged (the price of safety).
 \textbf{Prediction sets.} For ambiguous lesions (melanoma vs.\ nevus vs.\ benign keratosis are the classic
 confusion), one label hides the ambiguity. Split conformal prediction \cite{angelopoulos2023conformal} turns any
 calibrated classifier into \emph{sets} of diagnoses that contain the true one for at least 90\% of images
-($\alpha=0.1$), again under exchangeability. We use the LAC score $1-p_{y}$ of \cite{sadinle2019lac}, which gives
+($\alpha=0.1$), again under exchangeability. We use the LAC score $1-p_{y}$ of \citet{sadinle2019lac}, which gives
 the smallest average sets: a class enters the set if its probability is at least $1-\hat q$, with $\hat q$ the
 $\lceil(n+1)(1-\alpha)\rceil/n$ quantile of the validation scores. The set size is an easy-to-read difficulty
 signal: one diagnosis for a clear case, several for an ambiguous one. On validation, sets covered $90.7\%$ of

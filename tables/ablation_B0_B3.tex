@@ -1,19 +1,21 @@
-\begin{table}[t]
+\begin{table}[htbp]
 \centering
 \caption{Ablation ladder on the validation set (mean $\pm$ std over seeds 0--2). Validation has only 193 images (1 df, 3 vasc, 8 akiec), so differences of a few points are within noise.}
 \label{tab:ablation}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{lrrrrrrrr}
 \toprule
 Model & n & Acc & Bal.acc & Macro-F1 & ECE & Rec. mel & Rec. bcc & Rec. akiec \\
 \midrule
-B0  baseline CNN, CE & 3 & 0.810 $\pm$ 0.022 & 0.485 $\pm$ 0.037 & 0.524 $\pm$ 0.023 & 0.128 $\pm$ 0.031 & 0.635 $\pm$ 0.110 & 0.711 $\pm$ 0.192 & 0.292 $\pm$ 0.072 \\
-B1  baseline + focal & 3 & 0.814 $\pm$ 0.005 & 0.490 $\pm$ 0.011 & 0.526 $\pm$ 0.007 & 0.210 $\pm$ 0.025 & 0.587 $\pm$ 0.055 & 0.822 $\pm$ 0.102 & 0.250 $\pm$ 0.000 \\
-B1  baseline + weighted CE & 3 & 0.606 $\pm$ 0.005 & 0.642 $\pm$ 0.061 & 0.444 $\pm$ 0.025 & 0.082 $\pm$ 0.012 & 0.540 $\pm$ 0.055 & 0.600 $\pm$ 0.200 & 0.500 $\pm$ 0.125 \\
-B2a  ResNet-18 frozen (linear head) & 3 & 0.746 $\pm$ 0.010 & 0.394 $\pm$ 0.006 & 0.429 $\pm$ 0.004 & 0.077 $\pm$ 0.022 & 0.460 $\pm$ 0.027 & 0.400 $\pm$ 0.115 & 0.125 $\pm$ 0.125 \\
-B2a+ ResNet-18 frozen (MLP head) & 3 & 0.765 $\pm$ 0.008 & 0.479 $\pm$ 0.052 & 0.511 $\pm$ 0.053 & 0.070 $\pm$ 0.016 & 0.460 $\pm$ 0.055 & 0.556 $\pm$ 0.039 & 0.208 $\pm$ 0.191 \\
-B2b  ResNet-18 fine-tuned & 3 & 0.874 $\pm$ 0.003 & 0.793 $\pm$ 0.041 & 0.810 $\pm$ 0.022 & 0.082 $\pm$ 0.007 & 0.603 $\pm$ 0.073 & 0.911 $\pm$ 0.038 & 0.375 $\pm$ 0.000 \\
-B3  fine-tuned + augmentation (final recipe) & 3 & 0.850 $\pm$ 0.021 & 0.799 $\pm$ 0.042 & 0.733 $\pm$ 0.048 & 0.078 $\pm$ 0.011 & 0.746 $\pm$ 0.073 & 0.822 $\pm$ 0.102 & 0.417 $\pm$ 0.144 \\
+B0  baseline CNN, CE & 3 & $.810_{\pm.022}$ & $.485_{\pm.037}$ & $.524_{\pm.023}$ & $.128_{\pm.031}$ & $.635_{\pm.110}$ & $.711_{\pm.192}$ & $.292_{\pm.072}$ \\
+B1  baseline + focal & 3 & $.814_{\pm.005}$ & $.490_{\pm.011}$ & $.526_{\pm.007}$ & $.210_{\pm.025}$ & $.587_{\pm.055}$ & $.822_{\pm.102}$ & $.250_{\pm.000}$ \\
+B1  baseline + weighted CE & 3 & $.606_{\pm.005}$ & $.642_{\pm.061}$ & $.444_{\pm.025}$ & $.082_{\pm.012}$ & $.540_{\pm.055}$ & $.600_{\pm.200}$ & $.500_{\pm.125}$ \\
+B2a  ResNet-18 frozen (linear head) & 3 & $.746_{\pm.010}$ & $.394_{\pm.006}$ & $.429_{\pm.004}$ & $.077_{\pm.022}$ & $.460_{\pm.027}$ & $.400_{\pm.115}$ & $.125_{\pm.125}$ \\
+B2a+ ResNet-18 frozen (MLP head) & 3 & $.765_{\pm.008}$ & $.479_{\pm.052}$ & $.511_{\pm.053}$ & $.070_{\pm.016}$ & $.460_{\pm.055}$ & $.556_{\pm.039}$ & $.208_{\pm.191}$ \\
+B2b  ResNet-18 fine-tuned & 3 & $.874_{\pm.003}$ & $.793_{\pm.041}$ & $.810_{\pm.022}$ & $.082_{\pm.007}$ & $.603_{\pm.073}$ & $.911_{\pm.038}$ & $.375_{\pm.000}$ \\
+B3  fine-tuned + augmentation (final recipe) & 3 & $.850_{\pm.021}$ & $.799_{\pm.042}$ & $.733_{\pm.048}$ & $.078_{\pm.011}$ & $.746_{\pm.073}$ & $.822_{\pm.102}$ & $.417_{\pm.144}$ \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}

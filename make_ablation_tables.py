@@ -13,6 +13,7 @@ Numbers are never typed by hand: they all come from results.csv.
 """
 import json
 import os
+import re
 
 import numpy as np
 import pandas as pd
@@ -42,10 +43,11 @@ def _fmt(mean, std, n):
 def _write(df, name, caption, label, out_dir="tables"):
     os.makedirs(out_dir, exist_ok=True)
     df.to_csv(os.path.join(out_dir, name + ".csv"), index=False)
-    tex = df.to_latex(index=False, escape=False, column_format="l" + "r" * (df.shape[1] - 1))
-    tex = tex.replace("\\begin{tabular}", "\\small\n\\begin{tabular}")
-    wrapped = (f"\\begin{{table}}[t]\n\\centering\n\\caption{{{caption}}}\n\\label{{{label}}}\n"
-               f"{tex}\\end{{table}}\n")
+    tex = df.to_latex(index=False, escape=False, float_format="%.3f", column_format="l" + "r" * (df.shape[1] - 1))
+    # compact "mean +- std" (.663 with a small +-.010), and shrink only if wider than the page
+    tex = re.sub(r"\b0?([1-9]?\.\d{3}) \$\\pm\$ 0(\.\d{3})", r"$\1_{\\pm\2}$", tex)
+    wrapped = (f"\\begin{{table}}[htbp]\n\\centering\n\\caption{{{caption}}}\n\\label{{{label}}}\n"
+               f"\\small\n\\begin{{adjustbox}}{{max width=\\textwidth}}\n{tex}\\end{{adjustbox}}\n\\end{{table}}\n")
     open(os.path.join(out_dir, name + ".tex"), "w").write(wrapped)
 
 
@@ -79,7 +81,7 @@ def tuning_table(results_path="results/results.csv", out_dir="tables"):
                                              **{c: n for c, n in METRICS}})
     out["Run"] = out["Run"].str.replace("_", "\\_", regex=False)
     _write(out, "tuning_runs", "All B3 tuning runs (validation set). The final recipe was chosen by "
-           "the rule in Section 5, not by looking at the best single run.", "tab:tuning", out_dir)
+           "the rule in Section~\\ref{sec:setup}, not by looking at the best single run.", "tab:tuning", out_dir)
     return out
 
 

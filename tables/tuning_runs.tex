@@ -1,20 +1,22 @@
-\begin{table}[t]
+\begin{table}[htbp]
 \centering
-\caption{All B3 tuning runs (validation set). The final recipe was chosen by the rule in Section 5, not by looking at the best single run.}
+\caption{All B3 tuning runs (validation set). The final recipe was chosen by the rule in Section~\ref{sec:setup}, not by looking at the best single run.}
 \label{tab:tuning}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{lrrrrrrrr}
 \toprule
 Run & Seed & Acc & Bal.acc & Macro-F1 & ECE & Rec. mel & Rec. bcc & Rec. akiec \\
 \midrule
-B3t\_ce\_aug & 0 & 0.850000 & 0.815000 & 0.746000 & 0.084000 & 0.810000 & 0.800000 & 0.500000 \\
-B3t\_ce\_aug & 1 & 0.829000 & 0.751000 & 0.679000 & 0.065000 & 0.667000 & 0.733000 & 0.250000 \\
-B3t\_focal\_aug & 0 & 0.839000 & 0.709000 & 0.731000 & 0.084000 & 0.571000 & 0.667000 & 0.250000 \\
-B3t\_focal\_aug & 1 & 0.819000 & 0.738000 & 0.671000 & 0.108000 & 0.667000 & 0.467000 & 0.375000 \\
-B3t\_la\_aug & 0 & 0.824000 & 0.850000 & 0.722000 & 0.088000 & 0.905000 & 0.733000 & 0.750000 \\
-B3t\_la\_aug & 1 & 0.767000 & 0.778000 & 0.668000 & 0.086000 & 0.524000 & 0.933000 & 0.250000 \\
-B3t\_wce\_aug & 0 & 0.819000 & 0.796000 & 0.678000 & 0.106000 & 0.905000 & 0.800000 & 0.250000 \\
-B3t\_wce\_aug & 1 & 0.814000 & 0.834000 & 0.707000 & 0.095000 & 0.857000 & 0.800000 & 0.625000 \\
+B3t\_ce\_aug & 0 & 0.850 & 0.815 & 0.746 & 0.084 & 0.810 & 0.800 & 0.500 \\
+B3t\_ce\_aug & 1 & 0.829 & 0.751 & 0.679 & 0.065 & 0.667 & 0.733 & 0.250 \\
+B3t\_focal\_aug & 0 & 0.839 & 0.709 & 0.731 & 0.084 & 0.571 & 0.667 & 0.250 \\
+B3t\_focal\_aug & 1 & 0.819 & 0.738 & 0.671 & 0.108 & 0.667 & 0.467 & 0.375 \\
+B3t\_la\_aug & 0 & 0.824 & 0.850 & 0.722 & 0.088 & 0.905 & 0.733 & 0.750 \\
+B3t\_la\_aug & 1 & 0.767 & 0.778 & 0.668 & 0.086 & 0.524 & 0.933 & 0.250 \\
+B3t\_wce\_aug & 0 & 0.819 & 0.796 & 0.678 & 0.106 & 0.905 & 0.800 & 0.250 \\
+B3t\_wce\_aug & 1 & 0.814 & 0.834 & 0.707 & 0.095 & 0.857 & 0.800 & 0.625 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}

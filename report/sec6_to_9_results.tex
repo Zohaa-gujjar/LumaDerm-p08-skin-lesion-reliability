@@ -1,5 +1,5 @@
 % =====================================================================
-% Sections 6-9 + contribution statement + AI disclosure.
+% Sections 6-9. The contribution and AI-use statements are in main.tex (Overleaf).
 % All numbers come from files written by final_analysis.run_all() and verify_test_results.py:
 %   results/final_test_results.csv, results/test_analysis/*.json|csv, tables/*.tex
 % Write the sentence the numbers support, even if it is a negative result.
@@ -12,6 +12,7 @@ All numbers in this section are on the \textbf{test set} (1,512 images: 171 mel,
 217 bkl, 44 df, 35 vasc), computed once with every temperature and threshold frozen beforehand (the file
 \texttt{configs/final\_system.yaml} was committed to the repository before the test set was opened). Unlike
 validation, the test set contains enough rare-class images for meaningful per-class numbers.
+Table~\ref{tab:test_main} lists every model.
 
 \input{tables/test_main}
 
@@ -22,6 +23,9 @@ B0). Accuracy alone hides this, because always answering ``nevus'' already score
 CNN (B1) did not help: weighted cross-entropy raises melanoma recall to $0.573$ but drops accuracy to $0.483$. DeiT-small is
 the best \emph{single} network (balanced accuracy $0.678$), but it is one seed. The final system is $0.028$ higher, with a
 95\% interval of $[-0.007, 0.063]$ that includes zero, so we do not claim that it beats DeiT. Validation numbers were optimistic (best epoch chosen on validation): B3 (five seeds) falls from a balanced accuracy of $0.794$ on validation to $0.666$ on test.
+
+The two remaining measures of our criteria (Section~\ref{sec:criteria}) agree: from B0 to the final system, the macro AUROC
+rises from $0.864$ to $0.971$ and the Brier score falls from $0.444$ to $0.231$.
 
 \textbf{Is the improvement real?} Table~\ref{tab:bootstrap} gives paired bootstrap intervals \cite{efron1993bootstrap}:
 the same resampled test images are scored by both models, so the shared difficulty of the images cancels out.
@@ -46,7 +50,7 @@ disagree (mean mutual information $0.015$ against $0.098$ for the ensemble). Two
 adding MC dropout to all five networks changes nothing (AURC $0.038$), and ranking images by the ensemble's mutual
 information is worse than by the maximum probability (AURC $0.046$ against $0.038$).
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.48\linewidth]{figures/risk_coverage_test.png}\hfill
 \includegraphics[width=0.48\linewidth]{figures/conformal_set_sizes_test.png}
@@ -75,7 +79,7 @@ $65.1\%$ for AKIEC. The $90\%$ holds on average, carried by the large nevus clas
 disease. This is why safety rests on the malignancy flag, which is calibrated on the malignant cases themselves, and not on
 the sets.
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/confusion_B0_vs_final_test.png}
 \caption{Test confusion matrices, rows normalised (diagonal = recall). Left: baseline B0 (mean of three seeds).
@@ -84,20 +88,22 @@ Right: final system (ensemble of five B3 networks + temperature).}
 \end{figure}
 
 \subsection{Did we improve the difficult cases, or only the average?}
-\label{sec:difficult}
+\label{sec:difficult_results}
 We look at difficulty in three independent ways (\texttt{results/test\_analysis/difficult\_cases.json}).
 
-\textbf{Class-defined.} \input{tables/per_class}
+\input{tables/per_class}
+\textbf{Class-defined} (Table~\ref{tab:perclass_test}).
 Every class improves over B0, and the rare classes improve most: dermatofibroma from $0.00$ to $0.68$ and vascular lesions
 from $0.14$ to $0.66$. For AKIEC the interval just includes zero (43 images). On the look-alike trio mel/nv/bkl, accuracy rises
 from $0.732$ to $0.870$, and the share of melanomas called nevus or keratosis falls from $48.5\%$ to $33.9\%$. One melanoma in
 three is thus still mislabelled by the top prediction, which remains the main weakness of the classifier.
 
-\textbf{Baseline-defined.} Our rule (Section~\ref{sec:dataset}) marks a test image difficult if B0 (seeds
+\textbf{Baseline-defined.} Our rule (Section~\ref{sec:difficult}) marks a test image difficult if B0 (seeds
 0--2, averaged) gets it wrong or gives the true class a margin below 0.2: 663 of 1,512 images (44\%), including all 44 dermatofibromas. Measuring those
 same B0 models on this subset would be circular: they fail on it by construction, so any other model would look
 better (``double dipping'', \cite{kriegeskorte2009circular}). We therefore trained two more B0 copies (seeds 3--4)
-with the same recipe, \emph{not} used to define the subset, as the fair baseline. \input{tables/baseline_difficult}
+with the same recipe, \emph{not} used to define the subset, as the fair baseline (Table~\ref{tab:difficult}).
+\input{tables/baseline_difficult}
 On the difficult images the fair baseline has an accuracy of $0.238$ and the final system $0.686$ (balanced accuracy
 $0.215$ vs.\ $0.661$, gain $+0.446$ $[0.392, 0.492]$). On the easy images the final system is slightly \emph{worse}:
 accuracy $0.962$ against $0.988$. The drop in balanced accuracy there looks larger ($-0.122$ $[-0.276, -0.006]$) but rests on 14
@@ -116,7 +122,7 @@ however: 208 of the 240 remaining errors lie in the baseline-difficult subset, a
 wrong top label. For these the value of the system lies in recognising doubt, through the malignancy flag and larger
 prediction sets.
 
-\section{Error analysis}
+\section{Error analysis and discussion}
 \label{sec:errors}
 \textbf{Confident errors.} Figure~\ref{fig:conf_err} shows the ten most confidently wrong test images with the
 ensemble's Grad-CAM \cite{selvaraju2017gradcam} for the predicted class. Five of the ten are melanomas called nevus with a confidence of $0.94$--$0.99$, and one is a BCC called benign keratosis.
@@ -126,12 +132,12 @@ refers; that is the harmless direction. Three of the five melanomas appear to be
 magnifications, so one unusual lesion produces several errors. In all ten images the attention lies on or around the lesion:
 the model looks at the right place and still misreads it.
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/confident_errors_gradcam.png}
 \caption{The ten most confidently wrong test images (true $\to$ predicted, confidence) and the ensemble Grad-CAM
-for the predicted class. Bottom titles: share of attention outside the central disc (uniform map: 0.80) and the
-decision-layer action.}
+for the predicted class. Above each heat map: share of attention outside the central disc (uniform map: 0.80) and
+whether the decision layer cleared or referred the image.}
 \label{fig:conf_err}
 \end{figure}
 
@@ -140,7 +146,7 @@ example nevus $0.50$ and keratosis $0.41$), and most sets are \{nv, bkl\} or a p
 look-alikes. One of the twelve is a melanoma whose set \{nv, bkl\} does not contain melanoma; deferral, not the set, protects
 this patient.
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/deferred_examples.png}
 \caption{Deferred test images with their three highest probabilities and 90\% prediction sets.}
@@ -155,7 +161,7 @@ images (24 of 240) but only $1.8\%$ of the correct ones (23 of 1,272) lie above 
 these 47 images (exploratory Fisher test, $p<10^{-7}$). Attention outside the lesion is thus rare but a warning sign when it
 happens. The statistic uses the Grad-CAM of one ensemble member (seed 0).
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.55\linewidth]{figures/border_attention.png}
 \caption{Share of Grad-CAM attention outside the central disc, correct vs.\ wrong test images.}
@@ -204,18 +210,3 @@ $93.8\%$ of cancers referred. The cost is that $24.2\%$ of benign lesions are re
 most of all the rare classes, but they are not solved: 17 of 307 cancers were cleared, several of them with high confidence. As
 next steps we suggest an ensemble of transformers, since a single DeiT-small came close to our ensemble, more data for the rare
 malignant classes, and a detector for unfamiliar images, because confidence alone cannot reveal a confident mistake.
-
-\section*{Contribution statement}
-\textbf{Zohaa Mahmood:} project set-up, data pipeline, leakage check, evaluation toolkit, baseline B0 and
-imbalance losses B1, rebuilt baseline checkpoints, Sections 1--3. \textbf{Moteba Rehman:} transfer learning B2a/B2b, the B3 recipe and
-its controlled tuning, the five B3 models, DeiT comparison, Grad-CAM tool, Sections 4.1 and 5.
-\textbf{Abiha Khan:} checkpoint and logit verification (Step 0), one retraining of the
-DeiT model after its stored checkpoint failed that check, temperature scaling, ensemble vs.\ MC
-dropout, the decision layer with conformal malignancy flag and prediction sets, the single test-set evaluation with
-bootstrap intervals, the difficult-case and error analysis, Sections 4.2 and 6--9, report assembly.
-All three built the demo and slides together and can explain every part. \todo{all three: check names, roles and the demo sentence}
-
-\section*{Use of AI tools}
-Abiha Khan used an AI assistant (Claude) to review earlier project files, research the method choices, draft code, tests and report text,
-and interpret results. Abiha Khan ran the reliability experiments and is responsible for the content.
-\todo{Zohaa and Moteba: add your own statement. Abiha: edit the sentence above so that it describes exactly what you did.}

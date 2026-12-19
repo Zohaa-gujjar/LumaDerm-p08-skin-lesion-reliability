@@ -1,11 +1,12 @@
-\begin{table*}[t]
+\begin{table}[htbp]
 \centering
-\caption{Test accuracy and malignant recall when only the most confident 100/90/80\% are answered. Strict = caught by the model; safe = caught or deferred to a doctor.}
+\caption{Test accuracy and malignant recall when only the most confident 100/90/80\% are answered. Strict = malignant lesions caught by the model; safe = caught or deferred to a doctor.}
 \label{tab:coverage}
-\scriptsize
+\small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{lrrrrrrrrr}
 \toprule
-model & acc @80\% & acc @90\% & acc @100\% & malignant recall strict @80\% & malignant recall strict @90\% & malignant recall strict @100\% & malignant safe @80\% & malignant safe @90\% & malignant safe @100\% \\
+model & acc @80\% & acc @90\% & acc @100\% & strict @80\% & strict @90\% & strict @100\% & safe @80\% & safe @90\% & safe @100\% \\
 \midrule
 B0 seed 0 & 0.751 & 0.712 & 0.673 & 0.277 & 0.362 & 0.508 & 0.681 & 0.606 & 0.508 \\
 B3 seed 0 & 0.900 & 0.860 & 0.822 & 0.531 & 0.606 & 0.691 & 0.850 & 0.772 & 0.691 \\
@@ -14,4 +15,5 @@ B5 MC dropout seed 0 & 0.903 & 0.866 & 0.821 & 0.521 & 0.619 & 0.694 & 0.853 & 0
 B5 ensemble + T (final) & 0.922 & 0.885 & 0.841 & 0.505 & 0.619 & 0.707 & 0.853 & 0.785 & 0.707 \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{adjustbox}
+\end{table}

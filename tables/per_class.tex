@@ -1,8 +1,9 @@
-\begin{table*}[t]
+\begin{table}[htbp]
 \centering
 \caption{Per-class test recall (B0 and B3: mean of seeds 0--2). Rare classes df and vasc have 44 and 35 test images (1 and 3 in validation).}
-\label{tab:perclass}
-\scriptsize
+\label{tab:perclass_test}
+\small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{lrrrrr}
 \toprule
 Class & n & B0 & B3 & Final & Final$-$B0 [95\% CI] \\
@@ -16,4 +17,5 @@ df & 44 & 0.000 & 0.636 & 0.682 & +0.682 [+0.528, +0.810] \\
 vasc & 35 & 0.143 & 0.543 & 0.657 & +0.514 [+0.321, +0.685] \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{adjustbox}
+\end{table}

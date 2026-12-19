@@ -1,13 +1,13 @@
 % =====================================================================
 % Section 4 and 4.1: Proposed approach. Load this file BEFORE sec4_approach_part2.tex. Written by Moteba.
 % Section 4.2 is in sec4_approach_part2.tex (calibration, ensemble vs MC dropout, abstention).
-% Needs: \usepackage{xcolor,booktabs,graphicx}
+% Needs: \usepackage{xcolor,booktabs,graphicx,adjustbox} and natbib
 % \todo{...} marks a sentence that can only be finished after the runs:
 % fill it from tables/*.tex and configs/model_selection_decisions.json, then delete the macro.
 % =====================================================================
 \providecommand{\todo}[1]{\textcolor{red}{[#1]}}
 
-\section{Proposed approach}
+\section{Proposed approach and technical justification}
 \label{sec:approach}
 
 \subsection{A stronger and more balanced classifier}
@@ -116,7 +116,7 @@ looks at the dark vignette, a ruler or ink marks rather than at the lesion.
 A heat map shows where the network looked, not that it is right, and we use it as an
 indication only (Section~\ref{sec:errors}).
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/gradcam_examples.png}
 \caption{Grad-CAM for the final recipe (B3, seed 0) on six validation images: three correct (left) and the three most confident errors (right). Top: image; bottom: attention, with the share of attention outside a central disc. A uniform map would give $0.80$.}

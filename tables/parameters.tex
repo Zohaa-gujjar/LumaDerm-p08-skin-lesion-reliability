@@ -1,8 +1,9 @@
-\begin{table}[t]
+\begin{table}[htbp]
 \centering
 \caption{Parameter counts. For frozen models only the head is trained.}
 \label{tab:params}
 \small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{lrr}
 \toprule
 Model & Trainable & Total \\
@@ -16,4 +17,5 @@ B2b  ResNet-18 fine-tuned & 11,180,103 & 11,180,103 \\
 B3  fine-tuned + augmentation (final recipe) & 11,180,103 & 11,180,103 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}

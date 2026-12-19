@@ -1,8 +1,9 @@
-\begin{table*}[t]
+\begin{table}[htbp]
 \centering
 \caption{Baseline-difficult test images (663 of 1512) and the rest. B0 seeds 0--2 define the subset, so their score on it is low by construction; B0 seeds 3--4 are the fair baseline.}
 \label{tab:difficult}
-\scriptsize
+\small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{lrrrrrr}
 \toprule
 model & difficult acc & difficult bal acc & difficult mal recall & easy acc & easy bal acc & easy mal recall \\
@@ -13,4 +14,5 @@ B3 seeds 0-2 & 0.642 & 0.607 & 0.611 & 0.947 & 0.818 & 0.836 \\
 final system & 0.686 & 0.661 & 0.667 & 0.962 & 0.844 & 0.869 \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{adjustbox}
+\end{table}

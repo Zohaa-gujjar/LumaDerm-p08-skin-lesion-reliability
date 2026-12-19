@@ -17,6 +17,7 @@ Outputs
 
 import json
 import os
+import re
 
 import numpy as np
 import pandas as pd
@@ -107,12 +108,18 @@ def fmt(vals, d=3):
     return f"{np.mean(vals):.{d}f}" if len(vals) == 1 else f"{np.mean(vals):.{d}f} $\\pm$ {np.std(vals, ddof=1):.{d}f}"
 
 
+METRIC_NAMES = {"bal_acc": "balanced accuracy", "macro_f1": "macro-F1", "recall_mel": "melanoma recall",
+                "mal_as_benign": "malignant$\\to$benign", "ece": "ECE", "nll": "NLL", "aurc": "AURC"}
+
+
 def write_tex(df, name, caption, label):
     os.makedirs("tables", exist_ok=True)
     tex = df.to_latex(index=False, escape=False, float_format="%.3f", column_format="l" + "r" * (df.shape[1] - 1))
-    tex = tex.replace("\\begin{tabular}", "\\scriptsize\n\\begin{tabular}")
+    # compact "mean +- std" (.663 with a small +-.010), and shrink only if wider than the page
+    tex = re.sub(r"\b0?([1-9]?\.\d{3}) \$\\pm\$ 0(\.\d{3})", r"$\1_{\\pm\2}$", tex)
     open(f"tables/{name}.tex", "w").write(
-        f"\\begin{{table*}}[t]\n\\centering\n\\caption{{{caption}}}\n\\label{{{label}}}\n{tex}\\end{{table*}}\n")
+        f"\\begin{{table}}[htbp]\n\\centering\n\\caption{{{caption}}}\n\\label{{{label}}}\n\\small\n"
+        f"\\begin{{adjustbox}}{{max width=\\textwidth}}\n{tex}\\end{{adjustbox}}\n\\end{{table}}\n")
 
 
 # --------------------------------------------------------------- Step 4
@@ -167,7 +174,7 @@ def bootstrap_tables(P):
     df = pd.DataFrame(rows)
     df.to_csv(os.path.join(OUT, "bootstrap.csv"), index=False)
     tex = df[df.metric.isin(["bal_acc", "macro_f1", "recall_mel", "mal_as_benign", "ece", "nll", "aurc"])].copy()
-    tex = pd.DataFrame({"Comparison (A vs B)": tex.comparison, "Metric": tex.metric.str.replace("_", "\\_"),
+    tex = pd.DataFrame({"Comparison (A vs B)": tex.comparison, "Metric": tex.metric.map(METRIC_NAMES),
                         "A": tex.A.map("{:.3f}".format), "B": tex.B.map("{:.3f}".format),
                         "B$-$A [95\\% CI]": [f"{d:+.3f} [{lo:+.3f}, {hi:+.3f}]" for d, lo, hi in
                                              zip(tex.B_minus_A, tex.diff_ci_low, tex.diff_ci_high)]})
@@ -235,9 +242,10 @@ def decision_layer(P):
     piv = cov.pivot(index="model", columns="coverage", values=["acc", "malignant_recall_strict", "malignant_safe"])
     piv.columns = [f"{a} @{int(c * 100)}%" for a, c in piv.columns]
     t = piv.reset_index().round(3)
-    t.columns = [c.replace("_", " ").replace("%", "\\%") for c in t.columns]
+    t.columns = [c.replace("malignant_recall_strict", "strict").replace("malignant_safe", "safe")
+                 .replace("%", "\\%") for c in t.columns]
     write_tex(t, "coverage", "Test accuracy and malignant recall when only the most confident 100/90/80\\% "
-              "are answered. Strict = caught by the model; safe = caught or deferred to a doctor.", "tab:coverage")
+              "are answered. Strict = malignant lesions caught by the model; safe = caught or deferred to a doctor.", "tab:coverage")
     rl.plot_risk_coverage_scores(curves, y, "figures/risk_coverage_test.png",
                                  f"Risk-coverage, test set (confidence = {kind})", kind)
     return sysm
@@ -359,7 +367,7 @@ def difficult_cases(P):
                        "Final$-$B0 [95\\% CI]": f"{r['final_minus_B0']:+.3f} [{r['diff_ci'][0]:+.3f}, {r['diff_ci'][1]:+.3f}]"}
                       for r in rows])
     write_tex(t, "per_class", "Per-class test recall (B0 and B3: mean of seeds 0--2). Rare classes df and vasc "
-              "have 44 and 35 test images (1 and 3 in validation).", "tab:perclass")
+              "have 44 and 35 test images (1 and 3 in validation).", "tab:perclass_test")
     tb = pd.DataFrame(tab)
     tb.columns = [c.replace("_", " ") for c in tb.columns]
     tb["model"] = tb["model"].str.replace("_", "\\_")

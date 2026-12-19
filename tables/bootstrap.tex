@@ -1,33 +1,35 @@
-\begin{table*}[t]
+\begin{table}[htbp]
 \centering
 \caption{Paired bootstrap on the test set (1,000 resamples). A CI that excludes 0 is a difference larger than resampling noise. For ECE, NLL, AURC and malignant$\to$benign, lower is better.}
 \label{tab:bootstrap}
-\scriptsize
+\small
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{lrrrr}
 \toprule
 Comparison (A vs B) & Metric & A & B & B$-$A [95\% CI] \\
 \midrule
-B0 vs B3 & bal\_acc & 0.353 & 0.655 & +0.302 [+0.260, +0.342] \\
-B0 vs B3 & macro\_f1 & 0.360 & 0.698 & +0.338 [+0.294, +0.375] \\
-B0 vs B3 & recall\_mel & 0.452 & 0.602 & +0.150 [+0.074, +0.225] \\
-B0 vs B3 & mal\_as\_benign & 0.456 & 0.344 & -0.112 [-0.164, -0.056] \\
-B0 vs B3 & ece & 0.031 & 0.072 & +0.041 [+0.020, +0.048] \\
-B0 vs B3 & nll & 0.935 & 0.618 & -0.317 [-0.381, -0.253] \\
-B0 vs B3 & aurc & 0.133 & 0.051 & -0.082 [-0.095, -0.069] \\
-B3 vs final system & bal\_acc & 0.655 & 0.706 & +0.051 [+0.031, +0.071] \\
-B3 vs final system & macro\_f1 & 0.698 & 0.751 & +0.053 [+0.035, +0.073] \\
-B3 vs final system & recall\_mel & 0.602 & 0.649 & +0.047 [+0.011, +0.084] \\
-B3 vs final system & mal\_as\_benign & 0.344 & 0.293 & -0.051 [-0.076, -0.026] \\
-B3 vs final system & ece & 0.072 & 0.033 & -0.038 [-0.060, -0.018] \\
-B3 vs final system & nll & 0.618 & 0.454 & -0.164 [-0.194, -0.135] \\
-B3 vs final system & aurc & 0.051 & 0.038 & -0.013 [-0.015, -0.010] \\
-B0 vs final system & bal\_acc & 0.353 & 0.706 & +0.353 [+0.304, +0.396] \\
-B0 vs final system & macro\_f1 & 0.360 & 0.751 & +0.391 [+0.343, +0.432] \\
-B0 vs final system & recall\_mel & 0.452 & 0.649 & +0.197 [+0.116, +0.283] \\
-B0 vs final system & mal\_as\_benign & 0.456 & 0.293 & -0.163 [-0.221, -0.104] \\
-B0 vs final system & ece & 0.031 & 0.033 & +0.003 [-0.021, +0.012] \\
-B0 vs final system & nll & 0.935 & 0.454 & -0.481 [-0.534, -0.429] \\
-B0 vs final system & aurc & 0.133 & 0.038 & -0.095 [-0.108, -0.081] \\
+B0 vs B3 & balanced accuracy & 0.353 & 0.655 & +0.302 [+0.260, +0.342] \\
+B0 vs B3 & macro-F1 & 0.360 & 0.698 & +0.338 [+0.294, +0.375] \\
+B0 vs B3 & melanoma recall & 0.452 & 0.602 & +0.150 [+0.074, +0.225] \\
+B0 vs B3 & malignant$\to$benign & 0.456 & 0.344 & -0.112 [-0.164, -0.056] \\
+B0 vs B3 & ECE & 0.031 & 0.072 & +0.041 [+0.020, +0.048] \\
+B0 vs B3 & NLL & 0.935 & 0.618 & -0.317 [-0.381, -0.253] \\
+B0 vs B3 & AURC & 0.133 & 0.051 & -0.082 [-0.095, -0.069] \\
+B3 vs final system & balanced accuracy & 0.655 & 0.706 & +0.051 [+0.031, +0.071] \\
+B3 vs final system & macro-F1 & 0.698 & 0.751 & +0.053 [+0.035, +0.073] \\
+B3 vs final system & melanoma recall & 0.602 & 0.649 & +0.047 [+0.011, +0.084] \\
+B3 vs final system & malignant$\to$benign & 0.344 & 0.293 & -0.051 [-0.076, -0.026] \\
+B3 vs final system & ECE & 0.072 & 0.033 & -0.038 [-0.060, -0.018] \\
+B3 vs final system & NLL & 0.618 & 0.454 & -0.164 [-0.194, -0.135] \\
+B3 vs final system & AURC & 0.051 & 0.038 & -0.013 [-0.015, -0.010] \\
+B0 vs final system & balanced accuracy & 0.353 & 0.706 & +0.353 [+0.304, +0.396] \\
+B0 vs final system & macro-F1 & 0.360 & 0.751 & +0.391 [+0.343, +0.432] \\
+B0 vs final system & melanoma recall & 0.452 & 0.649 & +0.197 [+0.116, +0.283] \\
+B0 vs final system & malignant$\to$benign & 0.456 & 0.293 & -0.163 [-0.221, -0.104] \\
+B0 vs final system & ECE & 0.031 & 0.033 & +0.003 [-0.021, +0.012] \\
+B0 vs final system & NLL & 0.935 & 0.454 & -0.481 [-0.534, -0.429] \\
+B0 vs final system & AURC & 0.133 & 0.038 & -0.095 [-0.108, -0.081] \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{adjustbox}
+\end{table}
