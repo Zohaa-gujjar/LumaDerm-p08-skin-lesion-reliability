@@ -18,7 +18,7 @@ Everything below is on GitHub (`main`). Read this fully before you start; the "o
 | Baseline CNN | done | `models.py` |
 | Training loop + losses (CE, weighted CE, focal) | done | `train.py` |
 | B0 × 3 seeds, B1 focal × 3, B1 weighted CE × 3 | done | `checkpoints/`, `results/<run>/`, `configs/<run>.json`, `results/results.csv` |
-| Report §1–3 + references | done | Overleaf project (link: ____) |
+| Report §1–3 + references | done | Overleaf project |
 | Clean reproduction notebook | done | `notebooks/baseline_reproduction.ipynb` |
 
 ## 2. Results (validation, mean ± std over seeds 0–2)
@@ -67,8 +67,3 @@ train.run_experiment({"model_id": "B2a", "seed": 0, "model_name": "resnet18_froz
 7. **Checkpoints in git:** the small B0/B1 `.pt` files are committed (`git add -f`). Your ResNet checkpoints (~45 MB each) should **not** go in git: put them in a Kaggle dataset (e.g. `p08-checkpoints`) and write the link in docs/transfer_learning_notes.md.
 8. **results.csv appends.** Never re-run experiments inside your working copy just to "check" — you'll get duplicate rows. Use the reproduction notebook (throwaway copy) for checks.
 9. **Difficult-case rule, fixed in report §1.6:** an image is baseline-difficult if B0 (softmax averaged over seeds 0–2) misclassifies it or gives the true class a margin < 0.2 over the next class. Please don't change it.
-
-## 6. Not done / open
-
-- Overleaf `references.bib`: the author list of `young2021stress` needs copying exactly from the DOI page.
-- Course code: proposal says CS-423, brief says CS320. The report uses CS320 — confirm with the instructor.

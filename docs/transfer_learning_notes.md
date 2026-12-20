@@ -83,9 +83,3 @@ gradcam.uniform_border_share()                # reference value 0.80
 - **Fine-tuning overfits within ~10 epochs** (train accuracy 100 %, validation loss rising); early stopping was essential.
 - Kaggle sessions reset once and the first set of runs was lost; the second set reproduced the first to three decimals, which supports the reproducibility claim.
 - One self-test cell in my notebook failed in the first run only because of how it called the test file (`tests` is not a package). The call is fixed in the pushed notebook; the tests themselves pass.
-
-## 6. Open
-
-- The report text assumes the LaTeX labels `sec:baseline`, `sec:dataset`, `sec:approach2`, `sec:errors`; rename if yours differ. `\input{tables/...}` expects the `tables/` folder and `figures/gradcam_examples.png` in the Overleaf project.
-- Add `report/references_transfer_learning.bib` to Overleaf and **check every entry against its publisher page** (page numbers were written from memory).
-- Confirm the real deadline (Week 14 vs 15) with the instructor.

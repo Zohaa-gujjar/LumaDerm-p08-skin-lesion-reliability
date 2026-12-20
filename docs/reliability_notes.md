@@ -83,9 +83,3 @@ print(rl.ACTION_NAMES[int(action)], dict(zip(cfg["classes"], probs[0].round(3)))
 ```
 If `cfg["method"] == "mc_dropout"`, use one member and `gpu_evaluation.mc_dropout_probs` instead of the average.
 Show "Educational use only, not a diagnosis" on the demo.
-
-## 6. Open
-
-- Add `B0_indep_seed3/4.pt` and the new `B3_vit_seed0.pt` to the `p08-checkpoints` Kaggle dataset (zip made in the last cell).
-- Two `\todo{}` remain in the report (contribution statement, AI statement): all three members. Verify `references_reliability.bib`.
-- Merge §1–9 in Overleaf, unify figure numbering, add both new `.bib` files.
