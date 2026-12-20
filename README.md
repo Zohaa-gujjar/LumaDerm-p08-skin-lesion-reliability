@@ -45,7 +45,7 @@ Full numbers: `results/results.csv` (one row per run). These are validation numb
 ## How to reproduce the reliability results
 
 1. Locally (no GPU): `python tests/test_reliability_pipeline.py` (all tests) and `python calibration_and_decision.py --preview`.
-2. Kaggle: run `notebooks/reliability_and_final_test.ipynb` top to bottom (GPU T4; inputs `medimeta-derm` and `p08-checkpoints`).
+2. Kaggle: run `notebooks/reliability_and_final_test.ipynb` top to bottom (GPU T4; inputs `medimeta-derm` and [`p08-final-checkpoints`](https://www.kaggle.com/datasets/abiha25/p08-final-checkpoints)).
    It checks every checkpoint (Step 0), trains B0_indep, runs MC dropout, freezes `configs/final_system.yaml`,
    commits it, then evaluates the test set once and builds every table and figure.
    The actual run, with all outputs, is `notebooks/reliability_and_final_test_executed.ipynb`.
@@ -71,7 +71,7 @@ Full numbers: `results/results.csv` (one row per run). These are validation numb
 | `tests/` | tests for models, training, experiment logic and the reliability pipeline |
 | `notebooks/` | `baseline_reproduction`, `rebuild_baseline_checkpoints`, `transfer_learning`, `reliability_and_final_test` (clean) and `..._executed` (the real run with outputs) |
 | `configs/` | one JSON per run, `norm_stats.json`, `B3_final.yaml`, the decision logs, `p3_rules.yaml` (rules fixed in advance) and `final_system.yaml` (the frozen final system) |
-| `checkpoints/` | `.pt` weights (small baseline ones in git, big ones in a Kaggle dataset) |
+| `checkpoints/` | `.pt` weights (small baseline ones in git; **all trained models** are in the Kaggle dataset [`abiha25/p08-final-checkpoints`](https://www.kaggle.com/datasets/abiha25/p08-final-checkpoints)) |
 | `results/` | `results.csv`, one folder per run, `validation/`, `test/` (raw test outputs), `test_analysis/` |
 | `figures/`, `tables/`, `report/` | figures, LaTeX tables and text of the report |
 | `docs/` | detailed notes for each part |

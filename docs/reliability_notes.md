@@ -19,8 +19,8 @@ independently.
 | Checkpoints reproduce their saved logits | **24/24 PASS**. First check: 23/24; `B3_vit_seed0` failed (checkpoint and saved logits came from different runs), so it was retrained once, same recipe and seed, before the test. Both tables are in `results/validation/` |
 
 Things found during the check:
-- Checkpoints: B2/B3 are in the Kaggle dataset `moteba/p08-checkpoints`; B0/B1 were rebuilt and are in git.
-  The `B3_vit_seed0.pt` in that Kaggle dataset is the OLD one; replace it with the retrained file.
+- Checkpoints: all of them, including the retrained DeiT and both B0_indep models, are in the Kaggle dataset
+  [`abiha25/p08-final-checkpoints`](https://www.kaggle.com/datasets/abiha25/p08-final-checkpoints); B0/B1 were rebuilt and are also in git.
 - The first DeiT run and its checkpoint did not match, so it was retrained: 0.907 / 0.872 / 0.862, best epoch 10.
 
 ## 2. Files

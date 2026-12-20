@@ -2,7 +2,7 @@
 
 From: Moteba · Date: 10 Dec 2026
 
-Everything is on GitHub (`main`) except the checkpoints. **Checkpoints (≈45 MB each): Kaggle dataset `p08-checkpoints`: https://www.kaggle.com/datasets/moteba/p08-checkpoints.** Read this fully; sections 4 and 5 matter for your choices.
+Everything is on GitHub (`main`) except the checkpoints. **Checkpoints (≈45 MB each): Kaggle dataset `p08-final-checkpoints`: https://www.kaggle.com/datasets/abiha25/p08-final-checkpoints**. Read this fully; sections 4 and 5 matter for your choices.
 
 ## 1. What's done
 
